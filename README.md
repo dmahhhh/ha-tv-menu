@@ -18,6 +18,10 @@ is playing.
 The app speaks English, German, French, Polish and Spanish, following the TV's system language
 (on Android 13+ it can also be set per app). The phone setup page follows the phone's language.
 
+> ⚠️ **Disclaimer:** This project – code, translations and documentation – was created entirely by AI
+> (Claude by Anthropic), directed and tested by a human. Review it before relying on it, especially
+> the door-opening feature. Use at your own risk.
+
 > 🤖 Installing with the help of an AI assistant? Give it [LLM_INSTALL.md](LLM_INSTALL.md).
 
 ## Requirements

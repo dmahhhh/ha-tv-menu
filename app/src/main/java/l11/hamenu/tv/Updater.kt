@@ -95,7 +95,7 @@ object Updater {
         val app = ctx.applicationContext
         Thread {
             try {
-                val rel = latest ?: check() ?: error(tr(R.string.upd_no_info))
+                val rel = check() ?: latest ?: error(tr(R.string.upd_no_info)) // always re-check, cache may be old
                 if (!isNewer(rel.version, current)) { setStatus(null); return@Thread }
                 if (!app.packageManager.canRequestPackageInstalls()) askInstallPermission(app)
                 setStatus(tr(R.string.upd_downloading, rel.version), running = true)

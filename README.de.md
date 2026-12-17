@@ -20,6 +20,10 @@ Die App spricht Deutsch, Englisch, Französisch, Polnisch und Spanisch – passe
 des Fernsehers (ab Android 13 auch pro App einstellbar). Die Handy-Einrichtungsseite richtet sich
 nach der Sprache des Handys.
 
+> ⚠️ **Hinweis:** Dieses Projekt – Code, Übersetzungen und Dokumentation – wurde vollständig von einer KI
+> (Claude von Anthropic) erstellt, von einem Menschen angeleitet und getestet. Bitte vor dem Einsatz
+> prüfen, besonders die Funktion zum Öffnen der Tür. Nutzung auf eigene Gefahr.
+
 > 🤖 Installierst du die App mit Hilfe eines KI-Assistenten? Gib ihm [LLM_INSTALL.md](LLM_INSTALL.md).
 
 ## Voraussetzungen
