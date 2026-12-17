@@ -1,6 +1,7 @@
 package l11.hamenu.tv
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -11,6 +12,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.SecureRandom
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
@@ -64,22 +66,26 @@ class SetupServer(
         val requestLine = readLine(input) ?: return
         val (method, path) = requestLine.split(' ').let { (it.getOrNull(0) ?: "") to (it.getOrNull(1) ?: "/") }
         var length = 0
+        var languages = ""
         while (true) {
             val line = readLine(input) ?: break
             if (line.isEmpty()) break
-            if (line.lowercase().startsWith("content-length:")) length = line.substringAfter(':').trim().toIntOrNull() ?: 0
+            val lower = line.lowercase()
+            if (lower.startsWith("content-length:")) length = line.substringAfter(':').trim().toIntOrNull() ?: 0
+            if (lower.startsWith("accept-language:")) languages = lower.substringAfter(':')
         }
+        val res = localized(languages)
         val body = if (length in 1..MAX_BODY) ByteArray(length).also { readFully(input, it) } else ByteArray(0)
 
         val base = "/s/$secret"
         val sub = if (path == base || path.startsWith("$base/")) path.removePrefix(base).substringBefore('?') else null
         val (status, type, content) = when {
-            sub == null -> Triple(403, "text/html; charset=utf-8", NO_ACCESS)
+            sub == null -> Triple(403, "text/html; charset=utf-8", noAccess(res))
             method == "GET" && sub == "" -> Triple(302, "text/plain", "$base/")
-            method == "GET" && sub == "/" -> Triple(200, "text/html; charset=utf-8", page())
-            method == "GET" && sub == "/status" -> Triple(200, "application/json", status().toString())
-            method == "GET" && sub == "/entities" -> entities()
-            method == "POST" && sub == "/save" -> save(String(body, Charsets.UTF_8))
+            method == "GET" && sub == "/" -> Triple(200, "text/html; charset=utf-8", page(res))
+            method == "GET" && sub == "/status" -> Triple(200, "application/json", status(res).toString())
+            method == "GET" && sub == "/entities" -> entities(res)
+            method == "POST" && sub == "/save" -> save(res, String(body, Charsets.UTF_8))
             else -> Triple(404, "text/plain", "not found")
         }
         val bytes = content.toByteArray(Charsets.UTF_8)
@@ -114,16 +120,16 @@ class SetupServer(
 
     // ---------------------------------------------------------------- endpoints
 
-    private fun save(body: String): Triple<Int, String, String> {
+    private fun save(res: Context, body: String): Triple<Int, String, String> {
         val json = runCatching { JSONObject(body) }.getOrNull()
-            ?: return Triple(400, "application/json", """{"ok":false,"error":"Ungültige Anfrage"}""")
+            ?: return err(400, res.getString(R.string.web_bad_request))
         val updates = mutableMapOf<String, String>()
         for (key in listOf("HA_URL", "HA_TOKEN", "MQTT_HOST", "MQTT_PORT", "MQTT_USER", "MQTT_PASSWORD")) {
             updates[key] = json.optString(key).trim()
         }
         updates["HA_URL"] = updates["HA_URL"].orEmpty().trimEnd('/')
         if (updates["HA_URL"].orEmpty().isNotEmpty() && !updates["HA_URL"]!!.startsWith("http")) {
-            return err(400, "HA-Adresse muss mit http:// oder https:// beginnen")
+            return err(400, res.getString(R.string.web_ha_url_http))
         }
         // doorbell settings: page is prefilled, so the submitted value is the intended one (empty clears)
         val bell = mutableMapOf<String, String>()
@@ -131,9 +137,9 @@ class SetupServer(
             if (!json.has(field)) continue
             val v = json.optString(field).trim()
             when (key) {
-                "frigate_url" -> if (v.isNotEmpty() && !v.startsWith("http")) return err(400, "Frigate-URL muss mit http:// oder https:// beginnen")
+                "frigate_url" -> if (v.isNotEmpty() && !v.startsWith("http")) return err(400, res.getString(R.string.web_frigate_http))
                 "camera" -> {}
-                else -> if (!Settings.isEntityId(v)) return err(400, "„$v“ ist keine gültige Entity-ID (z. B. switch.klingel)")
+                else -> if (!Settings.isEntityId(v)) return err(400, res.getString(R.string.web_bad_entity, v))
             }
             bell[key] = v.trimEnd('/')
         }
@@ -148,9 +154,9 @@ class SetupServer(
     }
 
     /** Entity suggestions from Home Assistant for the doorbell fields. */
-    private fun entities(): Triple<Int, String, String> {
+    private fun entities(res: Context): Triple<Int, String, String> {
         val cfg = Config.load(ctx)
-        if (cfg.haUrl.isBlank() || cfg.haToken.isBlank()) return err(409, "Home Assistant noch nicht eingerichtet")
+        if (cfg.haUrl.isBlank() || cfg.haToken.isBlank()) return err(409, res.getString(R.string.web_ha_not_setup))
         val states = runCatching {
             val req = okhttp3.Request.Builder().url(cfg.haUrl.trimEnd('/') + "/api/states")
                 .header("Authorization", "Bearer ${cfg.haToken}").build()
@@ -158,7 +164,7 @@ class SetupServer(
                 if (!r.isSuccessful) error("HTTP ${r.code}")
                 org.json.JSONArray(r.body!!.string())
             }
-        }.getOrElse { return err(502, "Home Assistant nicht erreichbar") }
+        }.getOrElse { return err(502, res.getString(R.string.web_ha_unreachable)) }
         val bell = org.json.JSONArray(); val lock = org.json.JSONArray(); val cam = org.json.JSONArray()
         for (i in 0 until states.length()) {
             val id = states.getJSONObject(i).optString("entity_id")
@@ -175,24 +181,29 @@ class SetupServer(
     private fun err(code: Int, msg: String) =
         Triple(code, "application/json", JSONObject().put("ok", false).put("error", msg).toString())
 
-    private fun status(): JSONObject = JSONObject()
-        .put("ha", AppState.haStatus ?: "verbunden")
+    private fun status(res: Context): JSONObject = JSONObject()
+        .put("ha", AppState.haStatus ?: res.getString(R.string.st_connected))
         .put("haOk", AppState.haStatus == null)
-        .put("mqtt", AppState.mqttStatus ?: "verbunden")
+        .put("mqtt", AppState.mqttStatus ?: res.getString(R.string.st_connected))
         .put("mqttOk", AppState.mqttStatus == null)
         .put("service", AppState.serviceRunning)
 
-    private fun page(): String {
+    private fun page(res: Context): String {
         val cfg = Config.load(ctx)
         val s = settings()
         val haUrl = cfg.haUrl.ifBlank { discoveredUrl().orEmpty() }
         val mqttHost = cfg.mqttHost.ifBlank {
             haUrl.substringAfter("://").substringBefore('/').substringBefore(':')
         }
-        val tokenHint = if (Config.has(ctx, "HA_TOKEN")) "gespeichert – leer lassen = unverändert" else "eyJhbGciOi…"
-        val passHint = if (Config.has(ctx, "MQTT_PASSWORD")) "gespeichert – leer lassen = unverändert" else ""
-        val tokenLink = if (haUrl.isNotBlank()) "<a href=\"${esc(haUrl)}/profile/security\" target=\"_blank\">Token in Home Assistant erstellen</a>" else ""
-        return ctx.assets.open("setup.html").bufferedReader().use { it.readText() }
+        val tokenHint = if (Config.has(ctx, "HA_TOKEN")) res.getString(R.string.web_saved_keep) else "eyJhbGciOi…"
+        val passHint = if (Config.has(ctx, "MQTT_PASSWORD")) res.getString(R.string.web_saved_keep) else ""
+        val tokenLink = if (haUrl.isNotBlank()) "<a href=\"${esc(haUrl)}/profile/security\" target=\"_blank\">${esc(res.getString(R.string.web_token_link))}</a>" else ""
+        var html = ctx.assets.open("setup.html").bufferedReader().use { it.readText() }
+        for ((key, id) in PAGE_TEXTS) html = html.replace("{{t:$key}}", esc(res.getString(id)))
+        val js = JSONObject().apply { for ((key, id) in JS_TEXTS) put(key, res.getString(id)) }
+        return html
+            .replace("{{LANG}}", res.resources.configuration.locales[0].language)
+            .replace("{{T_JSON}}", js.toString().replace("</", "<\\/"))
             .replace("{{HA_URL}}", esc(haUrl))
             .replace("{{TOKEN_HINT}}", esc(tokenHint))
             .replace("{{TOKEN_LINK}}", tokenLink)
@@ -205,6 +216,20 @@ class SetupServer(
             .replace("{{FRIGATE_URL}}", esc(s.frigateUrl))
             .replace("{{CAMERA}}", esc(s.camera))
     }
+
+    /** Context whose resources use the phone's language (Accept-Language), else the TV's. */
+    private fun localized(acceptLanguage: String): Context {
+        val lang = acceptLanguage.split(',')
+            .map { it.substringBefore(';').trim().substringBefore('-') }
+            .firstOrNull { it in LANGUAGES } ?: return ctx
+        val conf = Configuration(ctx.resources.configuration).apply { setLocale(Locale(lang)) }
+        return ctx.createConfigurationContext(conf)
+    }
+
+    private fun noAccess(res: Context) = "<!DOCTYPE html><html><meta charset=\"utf-8\">" +
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+        "<body style=\"font:18px system-ui;background:#0e0e12;color:#eee;padding:32px\">" +
+        "<h2>HA TV Menu</h2><p>${esc(res.getString(R.string.web_no_access))}</p></body></html>"
 
     private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         .replace("\"", "&quot;")
@@ -223,9 +248,24 @@ class SetupServer(
         private val rnd = SecureRandom()
         private const val ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz" // no 0/o, 1/l/i
         private fun newSecret() = (1..10).map { ALPHABET[rnd.nextInt(ALPHABET.length)] }.joinToString("")
-        private const val NO_ACCESS = "<!DOCTYPE html><html lang=\"de\"><meta charset=\"utf-8\">" +
-            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
-            "<body style=\"font:18px system-ui;background:#0e0e12;color:#eee;padding:32px\">" +
-            "<h2>HA TV Menu</h2><p>Bitte den QR-Code auf dem Fernseher scannen.</p></body></html>"
+        private val LANGUAGES = setOf("en", "de", "fr", "pl", "es")
+        /** {{t:key}} placeholders in setup.html (explicit ids so resource shrinking keeps them) */
+        private val PAGE_TEXTS = listOf(
+            "setup" to R.string.web_setup, "lead" to R.string.web_lead, "address" to R.string.web_address,
+            "token" to R.string.web_token, "token_hint" to R.string.web_token_hint,
+            "mqtt_legend" to R.string.web_mqtt_legend, "user" to R.string.web_user,
+            "password" to R.string.web_password, "mqtt_hint" to R.string.web_mqtt_hint,
+            "bell_legend" to R.string.web_bell_legend, "bell_entity" to R.string.web_bell_entity,
+            "bell_entity_note" to R.string.web_bell_entity_note, "lock" to R.string.web_lock,
+            "lock_note" to R.string.web_lock_note, "camera" to R.string.web_camera,
+            "sugg_loading" to R.string.web_sugg_loading, "save" to R.string.web_save,
+        )
+        /** texts used by the page's script (window.T) */
+        private val JS_TEXTS = listOf(
+            "saving" to R.string.js_saving, "saved" to R.string.js_saved, "error" to R.string.js_error,
+            "tv_unreachable" to R.string.js_tv_unreachable, "sugg_after" to R.string.js_sugg_after,
+            "sugg_loaded" to R.string.js_sugg_loaded, "service" to R.string.js_service,
+            "active" to R.string.js_active, "not_active" to R.string.js_not_active,
+        )
     }
 }

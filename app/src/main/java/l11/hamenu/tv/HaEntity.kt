@@ -33,17 +33,17 @@ data class HaEntity(
 
     /** Text shown on the right side of the row. */
     fun displayValue(): String {
-        if (unavailable) return "nicht verfügbar"
+        if (unavailable) return tr(R.string.ent_unavailable)
         return when (kind) {
             Kind.LIGHT -> if (state == "on") {
-                brightness?.let { "An · ${pct(it)} %" } ?: "An"
-            } else "Aus"
-            Kind.TOGGLE -> when (state) { "on" -> "An"; "off" -> "Aus"; else -> state }
-            Kind.TRIGGER -> if (state == "on") "läuft" else "▶"
+                brightness?.let { "${tr(R.string.ent_on)} · ${pct(it)} %" } ?: tr(R.string.ent_on)
+            } else tr(R.string.ent_off)
+            Kind.TOGGLE -> when (state) { "on" -> tr(R.string.ent_on); "off" -> tr(R.string.ent_off); else -> state }
+            Kind.TRIGGER -> if (state == "on") tr(R.string.ent_running) else "▶"
             Kind.COVER -> {
                 val s = when (state) {
-                    "open" -> "Offen"; "closed" -> "Zu"
-                    "opening" -> "Öffnet …"; "closing" -> "Schließt …"
+                    "open" -> tr(R.string.ent_open); "closed" -> tr(R.string.ent_closed)
+                    "opening" -> tr(R.string.ent_opening); "closing" -> tr(R.string.ent_closing)
                     else -> state
                 }
                 if (position != null && state in setOf("open", "closed")) "$s · $position %" else s
@@ -59,10 +59,10 @@ data class HaEntity(
     private fun binaryText(): String {
         val on = state == "on"
         return when (deviceClass) {
-            "door", "window", "opening", "garage_door" -> if (on) "Offen" else "Zu"
-            "motion", "occupancy", "presence" -> if (on) "Erkannt" else "Frei"
-            "moisture" -> if (on) "Nass" else "Trocken"
-            else -> if (on) "An" else "Aus"
+            "door", "window", "opening", "garage_door" -> tr(if (on) R.string.ent_open else R.string.ent_closed)
+            "motion", "occupancy", "presence" -> tr(if (on) R.string.ent_detected else R.string.ent_clear)
+            "moisture" -> tr(if (on) R.string.ent_wet else R.string.ent_dry)
+            else -> tr(if (on) R.string.ent_on else R.string.ent_off)
         }
     }
 

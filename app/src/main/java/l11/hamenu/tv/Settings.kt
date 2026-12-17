@@ -14,7 +14,7 @@ class Settings(ctx: Context, private val boot: Config) {
     class Field(
         val key: String,
         val type: Type,
-        val name: String,
+        val nameRes: Int,
         val icon: String,
         val min: Int = 0,
         val max: Int = 0,
@@ -22,41 +22,44 @@ class Settings(ctx: Context, private val boot: Config) {
         val unit: String? = null,
         val def: String = "",
         val slider: Boolean = false,
-    )
+        /** translated default text (overrides [def]) */
+        val defRes: Int = 0,
+    ) {
+        val default: String get() = if (defRes != 0) tr(defRes) else def
+    }
 
     companion object {
         val FIELDS = listOf(
-            Field("doorbell_enabled", Type.SWITCH, "Klingel-Popup", "mdi:doorbell-video"),
-            Field("doorbell_entity", Type.TEXT, "Klingel-Entity", "mdi:doorbell"),
-            Field("lock_entity", Type.TEXT, "Schloss-Entity", "mdi:lock"),
-            Field("frigate_url", Type.TEXT, "Frigate-URL", "mdi:web"),
-            Field("camera", Type.TEXT, "Kamera", "mdi:cctv"),
-            Field("timeout_sec", Type.NUMBER, "Popup-Timeout", "mdi:timer-outline", 5, 600, 5, "s"),
-            Field("hold_ms", Type.NUMBER, "Halten zum Öffnen", "mdi:gesture-tap-hold", 0, 10_000, 250, "ms"),
-            Field("ha_label", Type.TEXT, "Menü-Label", "mdi:label"),
-            Field("trigger_key", Type.NUMBER, "Auslöser-Taste (Keycode)", "mdi:remote", 0, 9999, 1,
+            Field("doorbell_enabled", Type.SWITCH, R.string.f_doorbell_enabled, "mdi:doorbell-video"),
+            Field("doorbell_entity", Type.TEXT, R.string.f_doorbell_entity, "mdi:doorbell"),
+            Field("lock_entity", Type.TEXT, R.string.f_lock_entity, "mdi:lock"),
+            Field("frigate_url", Type.TEXT, R.string.f_frigate_url, "mdi:web"),
+            Field("camera", Type.TEXT, R.string.f_camera, "mdi:cctv"),
+            Field("timeout_sec", Type.NUMBER, R.string.f_timeout_sec, "mdi:timer-outline", 5, 600, 5, "s"),
+            Field("hold_ms", Type.NUMBER, R.string.f_hold_ms, "mdi:gesture-tap-hold", 0, 10_000, 250, "ms"),
+            Field("ha_label", Type.TEXT, R.string.f_ha_label, "mdi:label"),
+            Field("trigger_key", Type.NUMBER, R.string.f_trigger_key, "mdi:remote", 0, 9999, 1,
                 def = (if (IS_PHILIPS) PHILIPS_APP_GALLERY else 0).toString()),
-            Field("trigger_long", Type.SWITCH, "Auslöser: lang drücken", "mdi:gesture-tap-hold", def = "OFF"),
+            Field("trigger_long", Type.SWITCH, R.string.f_trigger_long, "mdi:gesture-tap-hold", def = "OFF"),
 
             // texts
-            Field("menu_title", Type.TEXT, "Text: Menü-Titel", "mdi:format-title", def = "Home Assistant"),
-            Field("menu_hint", Type.TEXT, "Text: Menü-Hinweis", "mdi:format-text",
-                def = "OK schalten  ·  ◀ ▶ dimmen / Position  ·  Zurück schließen"),
-            Field("bell_title", Type.TEXT, "Text: Klingel-Titel", "mdi:format-title", def = "🔔  Es klingelt"),
-            Field("bell_open", Type.TEXT, "Text: Tür öffnen", "mdi:format-text", def = "🚪  Tür öffnen (OK halten)"),
-            Field("bell_opened", Type.TEXT, "Text: Tür geöffnet", "mdi:format-text", def = "✓ Tür geöffnet"),
-            Field("bell_close", Type.TEXT, "Text: Schließen", "mdi:format-text", def = "Schließen"),
+            Field("menu_title", Type.TEXT, R.string.f_menu_title, "mdi:format-title", def = "Home Assistant"),
+            Field("menu_hint", Type.TEXT, R.string.f_menu_hint, "mdi:format-text", defRes = R.string.def_menu_hint),
+            Field("bell_title", Type.TEXT, R.string.f_bell_title, "mdi:format-title", defRes = R.string.def_bell_title),
+            Field("bell_open", Type.TEXT, R.string.f_bell_open, "mdi:format-text", defRes = R.string.def_bell_open),
+            Field("bell_opened", Type.TEXT, R.string.f_bell_opened, "mdi:format-text", defRes = R.string.def_bell_opened),
+            Field("bell_close", Type.TEXT, R.string.f_bell_close, "mdi:format-text", defRes = R.string.def_bell_close),
 
             // colors (#RRGGBB)
-            Field("menu_color", Type.COLOR, "Farbe: Menü-Hintergrund", "mdi:palette", def = "#0E0E12"),
-            Field("accent_color", Type.COLOR, "Farbe: Akzent", "mdi:palette", def = "#FFC446"),
-            Field("bell_color", Type.COLOR, "Farbe: Klingel-Hintergrund", "mdi:palette", def = "#121218"),
-            Field("open_color", Type.COLOR, "Farbe: Tür öffnen", "mdi:palette", def = "#2EA05A"),
+            Field("menu_color", Type.COLOR, R.string.f_menu_color, "mdi:palette", def = "#0E0E12"),
+            Field("accent_color", Type.COLOR, R.string.f_accent_color, "mdi:palette", def = "#FFC446"),
+            Field("bell_color", Type.COLOR, R.string.f_bell_color, "mdi:palette", def = "#121218"),
+            Field("open_color", Type.COLOR, R.string.f_open_color, "mdi:palette", def = "#2EA05A"),
 
             // opacity (%)
-            Field("menu_opacity", Type.NUMBER, "Deckkraft: Menü", "mdi:opacity", 0, 100, 5, "%", def = "100", slider = true),
-            Field("bell_opacity", Type.NUMBER, "Deckkraft: Klingel-Popup", "mdi:opacity", 0, 100, 5, "%", def = "96", slider = true),
-            Field("scrim_opacity", Type.NUMBER, "Deckkraft: Abdunklung", "mdi:opacity", 0, 100, 5, "%", def = "60", slider = true),
+            Field("menu_opacity", Type.NUMBER, R.string.f_menu_opacity, "mdi:opacity", 0, 100, 5, "%", def = "100", slider = true),
+            Field("bell_opacity", Type.NUMBER, R.string.f_bell_opacity, "mdi:opacity", 0, 100, 5, "%", def = "96", slider = true),
+            Field("scrim_opacity", Type.NUMBER, R.string.f_scrim_opacity, "mdi:opacity", 0, 100, 5, "%", def = "60", slider = true),
         )
 
         /** Keys that only affect appearance; overlays restyle live when they change. */
@@ -88,7 +91,7 @@ class Settings(ctx: Context, private val boot: Config) {
         "timeout_sec" -> boot.timeoutSec.toString()
         "hold_ms" -> boot.holdMs.toString()
         "ha_label" -> boot.haLabel
-        else -> FIELDS.firstOrNull { it.key == key }?.def ?: ""
+        else -> FIELDS.firstOrNull { it.key == key }?.default ?: ""
     }
 
     /** Current value as the string published to MQTT. */

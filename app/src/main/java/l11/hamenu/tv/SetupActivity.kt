@@ -121,36 +121,35 @@ class SetupActivity : Activity() {
         val running = AppState.serviceRunning
 
         when {
-            cfg.haUrl.isBlank() -> haRow.set(false, "Noch nicht eingerichtet – QR-Code rechts scannen" +
-                (discovery.found?.let { "\nGefunden: $it" } ?: ""))
-            !running -> haRow.set(null, "${cfg.haUrl}\nwird verbunden, sobald die Bedienungshilfe aktiv ist")
-            AppState.haStatus == null -> haRow.set(true, "Verbunden mit ${cfg.haUrl}")
+            cfg.haUrl.isBlank() -> haRow.set(false, getString(R.string.ha_not_setup) +
+                (discovery.found?.let { "\n" + getString(R.string.ha_found, it) } ?: ""))
+            !running -> haRow.set(null, getString(R.string.ha_waiting_service, cfg.haUrl))
+            AppState.haStatus == null -> haRow.set(true, getString(R.string.ha_connected, cfg.haUrl))
             else -> haRow.set(false, "${AppState.haStatus}\n${cfg.haUrl}")
         }
         when {
-            cfg.mqttHost.isBlank() -> mqttRow.set(null, "Empfohlen – damit lässt sich alles direkt in Home Assistant einstellen")
+            cfg.mqttHost.isBlank() -> mqttRow.set(null, getString(R.string.mqtt_recommended))
             !running -> mqttRow.set(null, "${cfg.mqttHost}:${cfg.mqttPort}")
-            AppState.mqttStatus == null -> mqttRow.set(true, "Verbunden – Gerät erscheint in HA unter MQTT")
+            AppState.mqttStatus == null -> mqttRow.set(true, getString(R.string.mqtt_connected_hint))
             else -> mqttRow.set(false, AppState.mqttStatus!!)
         }
         refreshService(running)
 
         val s = settings()
         if (KeyLearning.pending == null) {
-            if (s.triggerKey <= 0) keyRow.set(null, "Noch keine Taste angelernt – „Taste anlernen“ wählen")
-            else keyRow.set(true, "${keyName(s.triggerKey)} · ${if (s.triggerLong) "lang drücken" else "kurz drücken"}")
-            learnBtn.text = "Taste anlernen"
+            if (s.triggerKey <= 0) keyRow.set(null, getString(R.string.key_none))
+            else keyRow.set(true, "${keyName(s.triggerKey)} · ${modeName(s.triggerLong)}")
+            learnBtn.text = getString(R.string.btn_learn)
         }
-        modeBtn.text = if (s.triggerLong) "Modus: lang drücken" else "Modus: kurz drücken"
+        modeBtn.text = getString(R.string.btn_mode, modeName(s.triggerLong))
 
         if (s.doorbellEntity.isBlank()) {
-            bellRow.set(null, "Optional – Klingel, Schloss und Kamera auf der Handy-Seite" +
-                (if (cfg.mqttHost.isNotBlank()) " oder in Home Assistant" else "") + " eintragen")
+            bellRow.set(null, getString(if (cfg.mqttHost.isNotBlank()) R.string.bell_optional_ha else R.string.bell_optional))
         } else {
             val parts = listOfNotNull(s.doorbellEntity,
-                s.lockEntity.takeIf { it.isNotBlank() }?.let { "Schloss: $it" },
-                s.camera.takeIf { it.isNotBlank() }?.let { "Kamera: $it" })
-            bellRow.set(true, parts.joinToString(" · ") + if (s.doorbellEnabled) "" else " (ausgeschaltet)")
+                s.lockEntity.takeIf { it.isNotBlank() }?.let { getString(R.string.bell_lock, it) },
+                s.camera.takeIf { it.isNotBlank() }?.let { getString(R.string.bell_camera, it) })
+            bellRow.set(true, parts.joinToString(" · ") + if (s.doorbellEnabled) "" else " " + getString(R.string.bell_disabled))
         }
         testRow.visibility = if (running) View.VISIBLE else View.GONE
     }
@@ -160,28 +159,24 @@ class SetupActivity : Activity() {
         val st = Updater.status
         val show = Updater.updateAvailable || st != null
         updateBtn.visibility = if (Updater.updateAvailable) View.VISIBLE else View.GONE
-        updateBtn.text = "Update auf ${rel?.version} installieren"
+        updateBtn.text = getString(R.string.setup_update_install, rel?.version.orEmpty())
         updateInfo.visibility = if (show) View.VISIBLE else View.GONE
-        updateInfo.text = st ?: "Neue Version ${rel?.version} verfügbar"
+        updateInfo.text = st ?: getString(R.string.setup_update_available, rel?.version.orEmpty())
     }
 
     private fun refreshService(running: Boolean) {
         when {
-            running -> serviceRow.set(true, "Aktiv – Tasten werden erkannt")
-            isFireTv -> serviceRow.set(null,
-                "Fire TV bietet dafür keinen Menüpunkt – einmalig vom PC aus (ADB-Debugging an):\n" +
-                "adb connect ${localIp() ?: "<IP des Fire TV>"}\n" +
-                "${SelfEnable.grantCommand(this)}\n" +
-                "Danach schaltet sich die App selbst ein.")
-            else -> serviceRow.set(null,
-                "Bitte einschalten:\nEinstellungen → Geräteeinstellungen → Bedienungshilfen → HA TV Menu")
+            running -> serviceRow.set(true, getString(R.string.svc_active))
+            isFireTv -> serviceRow.set(null, getString(R.string.svc_firetv,
+                localIp() ?: getString(R.string.svc_firetv_ip), SelfEnable.grantCommand(this)))
+            else -> serviceRow.set(null, getString(R.string.svc_android))
         }
         a11yBtn.visibility = if (running || isFireTv) View.GONE else View.VISIBLE
     }
 
     private fun updateQr() {
         val ip = localIp()
-        val url = if (ip != null) "http://$ip:${server.port}${server.path}" else "Keine Netzwerkverbindung"
+        val url = if (ip != null) "http://$ip:${server.port}${server.path}" else getString(R.string.no_network)
         urlView.text = url
         if (ip != null) qrView.setImageBitmap(qr(url, dp(220)))
     }
@@ -190,8 +185,8 @@ class SetupActivity : Activity() {
 
     private fun startLearning() {
         if (KeyLearning.pending != null) { cancelLearning(); return }
-        learnBtn.text = "Abbrechen"
-        keyRow.set(null, "Jetzt die gewünschte Taste auf der Fernbedienung drücken …")
+        learnBtn.text = getString(R.string.btn_cancel)
+        keyRow.set(null, getString(R.string.key_press_now))
         KeyLearning.pending = { code ->
             settings().set("trigger_key", code.toString())
             KeyInterceptService.instance?.reload()
@@ -237,37 +232,37 @@ class SetupActivity : Activity() {
         // left: steps
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         left.addView(text("HA TV Menu", 28f, Color.WHITE, bold = true))
-        left.addView(text("Einrichtung · Version ${BuildConfig.VERSION_NAME}", 14f, Color.argb(150, 255, 255, 255)))
+        left.addView(text(getString(R.string.setup_subtitle, BuildConfig.VERSION_NAME), 14f, Color.argb(150, 255, 255, 255)))
         updateInfo = text("", 14f, Color.rgb(255, 196, 70)).apply { visibility = View.GONE }
         left.addView(updateInfo)
-        updateBtn = button("Update installieren") { Updater.install(this) }.apply { visibility = View.GONE }
+        updateBtn = button("") { Updater.install(this) }.apply { visibility = View.GONE }
         left.addView(updateBtn, buttonParams())
         left.addView(View(this), LinearLayout.LayoutParams(1, dp(10)))
 
-        haRow = stepRow("1  Home Assistant").also { left.addView(it.view) }
-        mqttRow = stepRow("2  MQTT").also { left.addView(it.view) }
-        serviceRow = stepRow("3  Bedienungshilfe").also { left.addView(it.view) }
-        a11yBtn = button("Bedienungshilfen öffnen") { openAccessibilitySettings() }
+        haRow = stepRow(getString(R.string.step_ha)).also { left.addView(it.view) }
+        mqttRow = stepRow(getString(R.string.step_mqtt)).also { left.addView(it.view) }
+        serviceRow = stepRow(getString(R.string.step_service)).also { left.addView(it.view) }
+        a11yBtn = button(getString(R.string.btn_open_a11y)) { openAccessibilitySettings() }
         left.addView(a11yBtn, buttonParams(start = dp(40)))
 
-        keyRow = stepRow("4  Auslöser-Taste").also { left.addView(it.view) }
+        keyRow = stepRow(getString(R.string.step_key)).also { left.addView(it.view) }
         val keyButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        learnBtn = button("Taste anlernen") { startLearning() }
+        learnBtn = button(getString(R.string.btn_learn)) { startLearning() }
         modeBtn = button("Modus") { toggleMode() }
         keyButtons.addView(learnBtn, buttonParams(start = dp(40)))
         keyButtons.addView(modeBtn, buttonParams(start = dp(12)))
         left.addView(keyButtons)
-        left.addView(text("Im Modus „lang drücken“ behalten Zurück, Home und Medientasten ihre normale Funktion.",
+        left.addView(text(getString(R.string.long_mode_hint),
             12f, Color.argb(120, 255, 255, 255)).apply { setPadding(dp(40), dp(6), 0, 0) })
 
-        bellRow = stepRow("5  Klingel").also { left.addView(it.view) }
+        bellRow = stepRow(getString(R.string.step_bell)).also { left.addView(it.view) }
 
         val tests = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(18), 0, 0)
         }
-        tests.addView(button("Menü testen") { KeyInterceptService.instance?.toggleMenu() }, buttonParams())
-        tests.addView(button("Klingel testen") { KeyInterceptService.instance?.ring() }, buttonParams(start = dp(12)))
+        tests.addView(button(getString(R.string.btn_test_menu)) { KeyInterceptService.instance?.toggleMenu() }, buttonParams())
+        tests.addView(button(getString(R.string.btn_test_bell)) { KeyInterceptService.instance?.ring() }, buttonParams(start = dp(12)))
         testRow = tests
         left.addView(tests)
 
@@ -285,8 +280,8 @@ class SetupActivity : Activity() {
                 setColor(Color.rgb(24, 24, 31)); cornerRadius = dp(20).toFloat()
             }
         }
-        card.addView(text("Mit dem Handy einrichten", 20f, Color.WHITE, bold = true).apply { gravity = Gravity.CENTER })
-        card.addView(text("QR-Code scannen und Zugangsdaten eingeben.", 13f,
+        card.addView(text(getString(R.string.phone_title), 20f, Color.WHITE, bold = true).apply { gravity = Gravity.CENTER })
+        card.addView(text(getString(R.string.phone_sub), 13f,
             Color.argb(160, 255, 255, 255)).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(14)) })
         qrView = ImageView(this).apply {
             setBackgroundColor(Color.WHITE)
@@ -363,11 +358,13 @@ class SetupActivity : Activity() {
 
     // ---------------------------------------------------------------- helpers
 
+    private fun modeName(long: Boolean) = getString(if (long) R.string.mode_long else R.string.mode_short)
+
     private fun keyName(code: Int): String = when (code) {
-        Settings.PHILIPS_APP_GALLERY -> if (Settings.IS_PHILIPS) "Philips App-Galerie-Taste (Code $code)" else "Taste $code"
+        Settings.PHILIPS_APP_GALLERY -> getString(if (Settings.IS_PHILIPS) R.string.key_philips else R.string.key_generic, code)
         else -> {
             val n = KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
-            if (n == code.toString()) "Taste $code" else "$n (Code $code)"
+            if (n == code.toString()) getString(R.string.key_generic, code) else getString(R.string.key_named, n, code)
         }
     }
 

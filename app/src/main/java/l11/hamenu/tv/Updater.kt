@@ -30,8 +30,11 @@ object Updater {
 
     @Volatile var latest: Release? = null
         private set
-    /** Progress / error text of a running install, null when idle. */
+    /** Progress / error text of the last install attempt, null when idle. */
     @Volatile var status: String? = null
+        private set
+    /** True while downloading / waiting for the installer. */
+    @Volatile var busy = false
         private set
 
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
@@ -43,7 +46,8 @@ object Updater {
     fun addListener(l: () -> Unit) { listeners += l }
     fun removeListener(l: () -> Unit) { listeners -= l }
     private fun notifyListeners() = main.post { listeners.forEach { it() } }
-    private fun setStatus(s: String?) { status = s; notifyListeners() }
+    private fun setStatus(s: String?, running: Boolean = false) { status = s; busy = running; notifyListeners() }
+    private fun fail(reason: String) = setStatus(tr(R.string.upd_failed, reason))
 
     val current: String get() = BuildConfig.VERSION_NAME
     val updateAvailable: Boolean get() = latest?.let { isNewer(it.version, current) } == true
@@ -87,14 +91,14 @@ object Updater {
 
     /** Downloads the latest APK and opens the system install dialog. */
     fun install(ctx: Context) {
-        if (status?.startsWith(FAILED_PREFIX) == false) return // already running
+        if (busy) return
         val app = ctx.applicationContext
         Thread {
             try {
-                val rel = latest ?: check() ?: error("Keine Release-Info")
+                val rel = latest ?: check() ?: error(tr(R.string.upd_no_info))
                 if (!isNewer(rel.version, current)) { setStatus(null); return@Thread }
                 if (!app.packageManager.canRequestPackageInstalls()) askInstallPermission(app)
-                setStatus("Lade Version ${rel.version} …")
+                setStatus(tr(R.string.upd_downloading, rel.version), running = true)
                 val installer = app.packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
                     .apply { setAppPackageName(app.packageName) }
@@ -108,7 +112,7 @@ object Updater {
                             session.fsync(out)
                         }
                     }
-                    setStatus("Bitte die Installation am Fernseher bestätigen")
+                    setStatus(tr(R.string.upd_confirm), running = true)
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                         (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
                     val pi = PendingIntent.getBroadcast(app, id,
@@ -117,12 +121,10 @@ object Updater {
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "update failed", e)
-                setStatus("$FAILED_PREFIX ${e.message ?: e.javaClass.simpleName}")
+                fail(e.message ?: e.javaClass.simpleName)
             }
         }.start()
     }
-
-    private const val FAILED_PREFIX = "Update fehlgeschlagen:"
 
     private fun askInstallPermission(ctx: Context) {
         // Android 8+: "install unknown apps" for this app. The installer dialog asks too, if this is missing.
@@ -138,14 +140,13 @@ object Updater {
                 @Suppress("DEPRECATION")
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                 runCatching { ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    .onFailure { setStatus("$FAILED_PREFIX Installer konnte nicht geöffnet werden") }
+                    .onFailure { fail(tr(R.string.upd_installer_failed)) }
             }
             PackageInstaller.STATUS_SUCCESS -> setStatus(null) // the process is replaced anyway
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 Log.w(TAG, "install status $st: $msg")
-                setStatus(if (st == PackageInstaller.STATUS_FAILURE_ABORTED) null
-                    else "$FAILED_PREFIX ${msg ?: "Status $st"}")
+                if (st == PackageInstaller.STATUS_FAILURE_ABORTED) setStatus(null) else fail(msg ?: "Status $st")
             }
         }
     }

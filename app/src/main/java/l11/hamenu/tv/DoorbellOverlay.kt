@@ -148,14 +148,14 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
 
     private fun showLockState(state: String) {
         lockText?.text = when (state) {
-            "locked" -> "🔒 Verriegelt"
-            "unlocked" -> "🔓 Entriegelt"
-            "open" -> "🚪 Geöffnet"
-            "opening" -> "🚪 Öffnet …"
-            "locking" -> "🔒 Verriegelt …"
-            "unlocking" -> "🔓 Entriegelt …"
-            "jammed" -> "⚠ Blockiert"
-            "unavailable", "unknown" -> "Schloss nicht erreichbar"
+            "locked" -> tr(R.string.lock_locked)
+            "unlocked" -> tr(R.string.lock_unlocked)
+            "open" -> tr(R.string.lock_open)
+            "opening" -> tr(R.string.lock_opening)
+            "locking" -> tr(R.string.lock_locking)
+            "unlocking" -> tr(R.string.lock_unlocking)
+            "jammed" -> tr(R.string.lock_jammed)
+            "unavailable", "unknown" -> tr(R.string.lock_unreachable)
             else -> state
         }
     }
@@ -163,7 +163,7 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
     private fun startHold() {
         val btn = openBtn ?: return
         if (busy || holdAnim != null) return
-        btn.text = "Halten …"
+        btn.text = tr(R.string.bell_hold)
         holdAnim = ValueAnimator.ofInt(0, 10_000).apply {
             duration = cfg.holdMs.toLong()
             interpolator = LinearInterpolator()
@@ -189,7 +189,7 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
     private fun openDoor() {
         val btn = openBtn ?: return
         busy = true
-        btn.text = "Tür wird geöffnet …"
+        btn.text = tr(R.string.bell_opening)
         Log.i(TAG, "opening ${cfg.lockEntity}")
         ha.callService("lock", "open", cfg.lockEntity) { ok, err ->
             val b = openBtn ?: return@callService
@@ -201,7 +201,7 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
             } else {
                 busy = false
                 b.background.level = 0
-                b.text = "Fehler: ${err ?: "unbekannt"}"
+                b.text = tr(R.string.menu_error, err ?: tr(R.string.unknown))
             }
         }
     }

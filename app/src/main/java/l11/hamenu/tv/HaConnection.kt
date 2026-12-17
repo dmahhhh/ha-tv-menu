@@ -39,7 +39,7 @@ class HaConnection(baseUrl: String, private val token: String) {
     private val subs = mutableListOf<Subscription>()
     private val pending = mutableMapOf<Int, (Boolean, String?) -> Unit>()
 
-    var status: String? = "Nicht verbunden"
+    var status: String? = tr(R.string.st_not_connected)
         private set
     private val statusListeners = mutableListOf<(String?) -> Unit>()
 
@@ -64,7 +64,7 @@ class HaConnection(baseUrl: String, private val token: String) {
         ws = null
         old?.close(1000, null)
         reset()
-        setStatus("Nicht verbunden")
+        setStatus(tr(R.string.st_not_connected))
     }
 
     fun subscribe(request: JSONObject, onEvent: (JSONObject) -> Unit): Subscription {
@@ -88,7 +88,7 @@ class HaConnection(baseUrl: String, private val token: String) {
         data: JSONObject = JSONObject(),
         onResult: ((ok: Boolean, error: String?) -> Unit)? = null,
     ) {
-        if (!authed) { onResult?.invoke(false, "Keine Verbindung zu Home Assistant"); return }
+        if (!authed) { onResult?.invoke(false, tr(R.string.st_no_ha)); return }
         val id = send(JSONObject()
             .put("type", "call_service")
             .put("domain", domain)
@@ -104,18 +104,18 @@ class HaConnection(baseUrl: String, private val token: String) {
 
     private fun open() {
         if (ws != null) return
-        if (!wsUrl.startsWith("ws")) { setStatus("Nicht eingerichtet"); return }
-        if (token.isBlank()) { setStatus("Token fehlt"); return }
+        if (!wsUrl.startsWith("ws")) { setStatus(tr(R.string.st_not_configured)); return }
+        if (token.isBlank()) { setStatus(tr(R.string.st_token_missing)); return }
         val request = runCatching { Request.Builder().url(wsUrl).build() }
-            .getOrElse { setStatus("Ungültige Adresse"); return }
-        setStatus("Verbinde …")
+            .getOrElse { setStatus(tr(R.string.st_invalid_address)); return }
+        setStatus(tr(R.string.st_connecting))
         ws = http.newWebSocket(request, Listener())
     }
 
     private fun reset() {
         authed = false
         subs.forEach { it.id = -1 }
-        pending.values.forEach { it(false, "Verbindung verloren") }
+        pending.values.forEach { it(false, tr(R.string.st_connection_lost)) }
         pending.clear()
     }
 
@@ -147,7 +147,7 @@ class HaConnection(baseUrl: String, private val token: String) {
                 ws = null
                 socket.close(1000, null)
                 reset()
-                setStatus("Token ungültig")
+                setStatus(tr(R.string.st_token_invalid))
                 return
             }
             "event" -> {
@@ -161,7 +161,7 @@ class HaConnection(baseUrl: String, private val token: String) {
                 if (!ok) {
                     Log.w(TAG, "HA error: $text")
                     subs.firstOrNull { it.id == id }?.onEvent
-                        ?.invoke(JSONObject().put("error", err ?: "Fehler"))
+                        ?.invoke(JSONObject().put("error", err ?: tr(R.string.js_error)))
                 }
                 pending.remove(id)?.invoke(ok, err)
             }
@@ -174,7 +174,7 @@ class HaConnection(baseUrl: String, private val token: String) {
         ws = null
         reset()
         if (wanted) {
-            setStatus("Keine Verbindung zu Home Assistant")
+            setStatus(tr(R.string.st_no_ha))
             main.postDelayed(reconnect, backoffMs)
             backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF)
         }

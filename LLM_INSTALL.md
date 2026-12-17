@@ -2,7 +2,8 @@
 
 This file is written for LLM agents (Claude, ChatGPT, …) that help a user install
 **HA TV Menu** on an Android TV / Google TV / Fire TV device. Follow the steps in order.
-The app's UI and the phone setup page are in German; translate for the user if needed.
+The app UI is available in English, German, French, Polish and Spanish (follows the TV language);
+the phone setup page follows the phone's browser language. Quoted UI labels below are the English ones.
 
 ## Facts
 
@@ -76,6 +77,8 @@ adb -s <tv-ip>:5555 logcat -d -s HAMenu | grep -E 'Service connected|setup done'
 fills in Home Assistant URL + token, MQTT and doorbell fields. The page suggests entities from HA.
 
 **Alternative via ADB** (no phone): write a config file and reload. Never commit or share it.
+This works on older Android versions (e.g. Android 9–11); on newer ones the app may not see files
+placed by ADB in its folder (log says `no config file`) – then use the phone page.
 
 ```bash
 cat > config.env <<'EOF'
@@ -98,10 +101,10 @@ the setup page or MQTT).
 
 ## Step 5 – Trigger key
 
-On the TV setup screen: "Taste anlernen" (learn key), then press the desired remote key.
-Philips TVs default to the App Gallery key (keycode 326). Mode "kurz drücken" = short press opens
-the menu; "lang drücken" = long press opens it and the key keeps its normal short-press function.
-With MQTT, the keycode can also be set via the `number` entity "Auslöser-Taste (Keycode)".
+On the TV setup screen: "Learn key", then press the desired remote key.
+Philips TVs default to the App Gallery key (keycode 326). Mode "short press" = short press opens
+the menu; "long press" = long press opens it and the key keeps its normal short-press function.
+With MQTT, the keycode can also be set via the `number` entity "Trigger key (keycode)".
 
 ## Step 6 – Menu content in Home Assistant
 
@@ -115,8 +118,8 @@ Give the entities that should appear in the menu the HA **label `tv_menu`**
 | Symptom | Check |
 |---|---|
 | Key does nothing | `enabled_accessibility_services` contains the service? Key learned (setup screen step 4)? `adb shell input keyevent` does **not** reach accessibility services – test with the real remote. |
-| "Token fehlt" / "Nicht eingerichtet" | HA URL/token missing – use the phone setup page. |
-| MQTT "Login abgelehnt" | Wrong MQTT user/password. |
+| "Token missing" / "Not set up" | HA URL/token missing – use the phone setup page. |
+| MQTT "Login rejected" | Wrong MQTT user/password. |
 | Doorbell popup shows only stills | go2rtc stream name wrong or Frigate URL not reachable from the TV. |
 | Menu empty | No entities carry the label `tv_menu` (or the label name was changed via MQTT). |
 | Update fails on Fire TV | Allow "Apps from unknown sources" for HA TV Menu (My Fire TV → Developer options). |
@@ -124,5 +127,5 @@ Give the entities that should appear in the menu the HA **label `tv_menu`**
 ## Safety notes for agents
 
 - Never print or commit the HA token or MQTT password.
-- Do not press/hold "Tür öffnen" in the doorbell popup during tests – it opens the real door.
-  Use the HA button "Klingel-Popup testen" only after telling the user.
+- Do not press/hold "Open door" in the doorbell popup during tests – it opens the real door.
+  Use the HA button "Test doorbell popup" only after telling the user.

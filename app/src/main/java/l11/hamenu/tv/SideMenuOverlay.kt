@@ -70,10 +70,10 @@ class SideMenuOverlay(private val ctx: Context, private val ha: HaConnection, pr
             .put("template", HaEntity.ENTITY_TEMPLATE.replace("__LABEL__", cfg.haLabel))
             .put("report_errors", true)) { ev ->
             when {
-                ev.has("error") -> setStatus("Fehler: ${ev.optString("error")}")
+                ev.has("error") -> setStatus(tr(R.string.menu_error, ev.optString("error")))
                 else -> runCatching { HaEntity.parseList(ev.opt("result")) }
                     .onSuccess { setStatus(null); render(it) }
-                    .onFailure { setStatus("Antwort unlesbar") }
+                    .onFailure { setStatus(tr(R.string.menu_unreadable)) }
             }
         }
     }
@@ -158,13 +158,13 @@ class SideMenuOverlay(private val ctx: Context, private val ha: HaConnection, pr
         container.removeAllViews(); rows.clear(); shownIds = ids
 
         if (entities.isEmpty()) {
-            setStatus("Keine Entities mit Label „${cfg.haLabel}“ gefunden.")
+            setStatus(tr(R.string.menu_empty, cfg.haLabel))
             return
         }
         var lastArea: String? = null
         for (e in entities) {
             if (e.area != lastArea) {
-                container.addView(text(e.area.ifEmpty { "Ohne Bereich" }, 13f,
+                container.addView(text(e.area.ifEmpty { tr(R.string.menu_no_area) }, 13f,
                     Color.argb(150, 255, 255, 255), bold = true).apply {
                     setPadding(dp(4), dp(if (lastArea == null) 0 else 14), 0, dp(6))
                     isAllCaps = true

@@ -1,171 +1,172 @@
 # HA TV Menu
 
-Ein Home-Assistant-Menü für Android TV und Fire TV – per Tastendruck auf der Fernbedienung,
-über jedem laufenden Programm.
+🇬🇧 English · 🇩🇪 [Deutsch](README.de.md)
 
-- **Seitenmenü:** Eine Taste der Fernbedienung (z. B. die „Schmetterling“-/App-Galerie-Taste
-  bei Philips) lässt von links ein Menü hereingleiten. Darin: Lichter schalten und dimmen,
-  Rollläden fahren, Szenen/Skripte starten, Sensorwerte ansehen.
-- **Klingel-Popup:** Klingelt es an der Tür, pausiert die Wiedergabe, das Live-Bild der
-  Türkamera (Frigate/go2rtc) erscheint, und die Tür lässt sich per gedrückt gehaltener OK-Taste
-  öffnen (z. B. Nuki). Beim Schließen läuft die Wiedergabe weiter.
-- **Alles aus Home Assistant einstellbar:** Über MQTT erscheint jeder Fernseher als Gerät in HA –
-  mit Entities für Klingel, Kamera, Texte, Farben, Deckkraft, Auslöser-Taste und Test-Buttons.
-- **Einrichtung per Handy:** QR-Code auf dem Fernseher scannen, Zugangsdaten eingeben, fertig.
-- **Automatische Updates** aus den GitHub Releases (auch als Update-Entity in Home Assistant).
+A Home Assistant menu for Android TV and Fire TV – one press on the remote, on top of whatever
+is playing.
 
-Die Oberfläche der App ist auf Deutsch.
+- **Side menu:** A remote key (e.g. the "butterfly" / App Gallery key on Philips TVs) slides in a
+  menu from the left: switch and dim lights, move covers, run scenes/scripts, check sensor values.
+- **Doorbell popup:** When someone rings, playback pauses, the door camera's live view (Frigate /
+  go2rtc) appears, and the door can be opened by holding OK (e.g. Nuki). Playback resumes when the
+  popup closes.
+- **Everything configurable from Home Assistant:** Via MQTT each TV shows up as a device in HA,
+  with entities for doorbell, camera, texts, colors, opacity, trigger key and test buttons.
+- **Setup from your phone:** Scan the QR code on the TV, enter your credentials, done.
+- **Automatic updates** from GitHub Releases (also exposed as an update entity in Home Assistant).
 
-> 🤖 Installierst du die App mit Hilfe eines KI-Assistenten? Gib ihm [LLM_INSTALL.md](LLM_INSTALL.md).
+The app speaks English, German, French, Polish and Spanish, following the TV's system language
+(on Android 13+ it can also be set per app). The phone setup page follows the phone's language.
 
-## Voraussetzungen
+> 🤖 Installing with the help of an AI assistant? Give it [LLM_INSTALL.md](LLM_INSTALL.md).
 
-- Android TV / Google TV ab Android 7.1 oder ein Fire TV (Fire OS 6/7/8)
-- Home Assistant im selben Netz
-- Optional, aber empfohlen: MQTT-Broker (z. B. Mosquitto-Add-on) mit MQTT-Integration in HA
-- Optional für das Klingel-Popup: [Frigate](https://frigate.video) mit go2rtc-Stream der Türkamera
+## Requirements
+
+- Android TV / Google TV with Android 7.1 or newer, or a Fire TV (Fire OS 6/7/8)
+- Home Assistant on the same network
+- Optional but recommended: an MQTT broker (e.g. the Mosquitto add-on) with the MQTT integration
+- Optional for the doorbell popup: [Frigate](https://frigate.video) with a go2rtc stream of the
+  door camera
 
 ## Installation
 
-Die aktuelle APK liegt immer unter dieser Adresse:
+The current APK is always available at:
 
 ```
 https://github.com/kamilkosek/ha-tv-menu/releases/latest/download/ha-tv-menu.apk
 ```
 
-**Variante A – vom PC per ADB (am bequemsten):**
+**Option A – from a computer via ADB (easiest):**
 
-1. Am Fernseher die Entwickleroptionen freischalten und **ADB-Debugging** einschalten
-   (siehe unten für Fire TV).
-2. Am PC:
+1. On the TV, enable the developer options and turn on **ADB debugging** (see below for Fire TV).
+2. On the computer:
    ```bash
-   adb connect <IP-des-Fernsehers>
+   adb connect <tv-ip>
    adb install ha-tv-menu.apk
    ```
-   Beim ersten Verbinden erscheint am Fernseher „Debugging zulassen?“ → **Zulassen**.
+   On first connection the TV asks "Allow debugging?" → **Allow**.
 
-**Variante B – direkt am Fernseher:** App **Downloader** (Fire TV) bzw. einen Dateimanager
-mit Browser installieren, die Adresse oben eingeben und die APK installieren. Dafür muss der
-Downloader-App die Installation unbekannter Apps erlaubt werden.
+**Option B – directly on the TV:** Install the **Downloader** app (Fire TV) or a file manager with a
+browser, enter the address above and install the APK. The downloader app must be allowed to install
+unknown apps.
 
-## Einrichtung
+## Setup
 
-Nach dem Start von **HA TV Menu** zeigt der Fernseher fünf Schritte und rechts einen QR-Code.
+When you start **HA TV Menu**, the TV shows five steps and a QR code on the right.
 
-### 1 + 2 · Home Assistant und MQTT
+### 1 + 2 · Home Assistant and MQTT
 
-QR-Code mit dem Handy scannen. Auf der Seite eintragen:
+Scan the QR code with your phone and enter:
 
-- **Home-Assistant-Adresse** – wird im Netzwerk meist automatisch gefunden
-- **Langlebiges Zugriffstoken** – in HA unter *Profil → Sicherheit → Langlebige Zugriffstoken*
-- **MQTT** (empfohlen) – Broker-Adresse, Benutzer, Passwort
-- **Klingel** (optional) – Klingel-Entity, Schloss, Frigate-URL, Kameraname
-  (Vorschläge kommen direkt aus deinem Home Assistant)
+- **Home Assistant address** – usually found automatically on the network
+- **Long-lived access token** – in HA under *Profile → Security → Long-lived access tokens*
+- **MQTT** (recommended) – broker address, user, password
+- **Doorbell** (optional) – doorbell entity, lock, Frigate URL, camera name
+  (suggestions come straight from your Home Assistant)
 
-Die Adresse des QR-Codes enthält einen zufälligen Schlüssel und ändert sich bei jedem Öffnen –
-ohne ihn ist die Seite nicht erreichbar. Zugangsdaten bleiben nur auf dem Fernseher gespeichert
-und werden nie wieder an den Browser zurückgeschickt.
+The QR code's address contains a random key that changes every time the setup screen opens –
+without it the page is not reachable. Credentials are stored only on the TV and are never sent
+back to the browser.
 
-### 3 · Bedienungshilfe einschalten
+### 3 · Enable the accessibility service
 
-Die App erkennt Tasten über einen Bedienungshilfe-Dienst (Accessibility Service). Er liest
-**nur Tastendrücke**, keine Bildschirminhalte.
+The app detects keys through an accessibility service. It reads **key presses only**, no screen
+content.
 
-**Android TV / Google TV:** Button „Bedienungshilfen öffnen“ →
-*Einstellungen → Geräteeinstellungen → Bedienungshilfen → HA TV Menu* → einschalten.
+**Android TV / Google TV:** Button "Open accessibility settings" →
+*Settings → Device Preferences → Accessibility → HA TV Menu* → turn on.
 
-**Fire TV:** Fire OS hat für Dienste fremder Apps keinen Menüpunkt. Deshalb einmalig vom PC:
+**Fire TV:** Fire OS has no menu entry for third-party services, so once from a computer:
 
-1. *Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging* einschalten.
-   Fehlen die Entwickleroptionen: *Mein Fire TV → Info* öffnen und **7× auf den Gerätenamen**
-   klicken.
-2. Am PC:
+1. *Settings → My Fire TV → Developer options → ADB debugging* → on.
+   If the developer options are missing: open *My Fire TV → About* and **click the device name
+   7 times**.
+2. On the computer:
    ```bash
-   adb connect <IP-des-Fire-TV>
+   adb connect <fire-tv-ip>
    adb shell pm grant l11.hamenu.tv android.permission.WRITE_SECURE_SETTINGS
    ```
-3. Die App schaltet ihren Dienst innerhalb weniger Sekunden selbst ein (bei geöffnetem
-   Einrichtungsbildschirm) – auch nach Neustarts und Updates. Andere Bedienungshilfen
-   (z. B. Projectivy Launcher) bleiben dabei aktiv.
-4. ADB-Debugging kann danach wieder ausgeschaltet werden.
+3. With the setup screen open, the app turns its service on within a few seconds – and again
+   after reboots and updates. Other accessibility services (e.g. Projectivy Launcher) stay active.
+4. ADB debugging can be turned off again afterwards.
 
-> Statt eines PCs geht auch eine Android-Handy-App mit ADB-Funktion (z. B. „Bugjaeger“ oder
-> „Remote ADB Shell“). Eine Verbindung vom Fire TV zu sich selbst blockiert Fire OS.
+> Instead of a computer, an Android phone app with ADB support works too (e.g. "Bugjaeger" or
+> "Remote ADB Shell"). Fire OS blocks ADB connections from the Fire TV to itself.
 
-### 4 · Auslöser-Taste anlernen
+### 4 · Learn the trigger key
 
-„Taste anlernen“ wählen und die gewünschte Taste drücken. Auf Philips-Fernsehern ist die
-App-Galerie-Taste (Keycode 326) schon voreingestellt.
+Choose "Learn key" and press the key you want. On Philips TVs the App Gallery key (keycode 326) is
+preset.
 
-- **kurz drücken:** Die Taste öffnet nur noch das Menü.
-- **lang drücken:** Kurz gedrückt behält die Taste ihre normale Funktion, lang gedrückt
-  öffnet sie das Menü – gut für Zurück-, Home- oder Medientasten.
+- **short press:** the key only opens the menu.
+- **long press:** a short press keeps the key's normal function, a long press opens the menu –
+  good for Back, Home or media keys.
 
-### 5 · Klingel (optional)
+### 5 · Doorbell (optional)
 
-Siehe [Klingel-Popup](#klingel-popup).
+See [Doorbell popup](#doorbell-popup).
 
-## Menü-Inhalt festlegen
+## Choosing the menu content
 
-In Home Assistant den Entities, die im Menü erscheinen sollen, das **Label `tv_menu`** geben
-(*Einstellungen → Entities → Entity → Labels*). Der Labelname lässt sich per MQTT ändern.
+In Home Assistant, give the entities that should appear in the menu the **label `tv_menu`**
+(*Settings → Entities → entity → Labels*). The label name can be changed via MQTT.
 
-| Domain | Im Menü |
+| Domain | In the menu |
 |---|---|
-| `light` | an/aus, ◀ ▶ dimmen in 10-%-Schritten |
-| `switch`, `input_boolean`, `fan`, `automation`, `media_player` | an/aus |
-| `cover` | auf/zu, ◀ ▶ Position in 10-%-Schritten |
-| `scene`, `script`, `button`, `input_button` | auslösen |
-| alles andere (Sensoren …) | Anzeige des Zustands |
+| `light` | on/off, ◀ ▶ dim in 10 % steps |
+| `switch`, `input_boolean`, `fan`, `automation`, `media_player` | on/off |
+| `cover` | open/close, ◀ ▶ position in 10 % steps |
+| `scene`, `script`, `button`, `input_button` | trigger |
+| everything else (sensors …) | shows the state |
 
-Bedienung: ▲▼ auswählen, OK schalten, ◀ ▶ dimmen/fahren, Zurück oder Auslöser-Taste schließt.
+Controls: ▲▼ select, OK toggle, ◀ ▶ dim/move, Back or the trigger key closes.
 
-## Klingel-Popup
+## Doorbell popup
 
-| Einstellung | Beispiel | Bedeutung |
+| Setting | Example | Meaning |
 |---|---|---|
-| Klingel-Entity | `binary_sensor.tuerklingel` | Popup erscheint, wenn sie auf `on` springt |
-| Schloss-Entity | `lock.haustuer` | „Tür öffnen“ ruft `lock.open` auf (Nuki: Falle ziehen) |
-| Frigate-URL | `https://frigate.example.com` | Basis-URL der Frigate-Oberfläche |
-| Kamera | `vorne` | Name des go2rtc-Streams |
-| Popup-Timeout | `60` s | schließt automatisch, wenn niemand etwas drückt |
-| Halten zum Öffnen | `2000` ms | so lange muss OK gehalten werden, damit die Tür aufgeht |
+| Doorbell entity | `binary_sensor.doorbell` | popup appears when it turns `on` |
+| Lock entity | `lock.front_door` | "Open door" calls `lock.open` (Nuki: unlatch) |
+| Frigate URL | `https://frigate.example.com` | base URL of the Frigate web UI |
+| Camera | `front` | name of the go2rtc stream |
+| Popup timeout | `60` s | closes automatically if nobody presses anything |
+| Hold to open | `2000` ms | how long OK must be held to open the door |
 
-Das Livebild kommt per go2rtc-MSE-Stream aus Frigate. Wenn das nicht klappt, zeigt die App
-regelmäßig aktualisierte Standbilder. Die Wiedergabe wird nur pausiert, wenn gerade etwas läuft,
-und nach dem Schließen fortgesetzt. Bei ausgeschaltetem Bildschirm erscheint kein Popup.
+The live view uses Frigate's go2rtc MSE stream; if that fails, the app shows regularly refreshed
+snapshots. Playback is only paused if something is playing, and resumes afterwards. No popup is
+shown while the screen is off.
 
-## Einstellungen in Home Assistant (MQTT)
+## Settings in Home Assistant (MQTT)
 
-Mit eingerichtetem MQTT erscheint jeder Fernseher als Gerät **„<Gerätename> HA-Menü“**:
+With MQTT set up, each TV appears as a device **"<device name> HA menu"**:
 
-- Klingel-Popup an/aus, Klingel-, Schloss- und Kamera-Einstellungen
-- Auslöser-Taste (Keycode) und Modus kurz/lang
-- Texte, Farben (`#RRGGBB`) und Deckkraft von Menü und Popup
-- Buttons „Klingel-Popup testen“ und „Menü öffnen“
-- Sensor „Bildschirm“ (an/aus)
-- **App-Update** – zeigt die neueste Version an und installiert sie auf Knopfdruck
+- doorbell popup on/off, doorbell, lock and camera settings
+- trigger key (keycode) and short/long mode
+- texts, colors (`#RRGGBB`) and opacity of menu and popup
+- buttons "Test doorbell popup" and "Open menu"
+- sensor "Screen" (on/off)
+- **App update** – shows the latest version and installs it on request
 
-Änderungen wirken sofort, ohne Neustart.
+Changes apply immediately, no restart needed. Entity names follow the TV's language.
 
 ## Updates
 
-Die App prüft beim Öffnen der Einrichtung und zweimal täglich, ob es ein neues Release gibt.
-Ist eines da, erscheint auf dem Einrichtungsbildschirm ein Update-Button, und die Update-Entity
-in Home Assistant bietet die Installation an. Android verlangt, dass die Installation einmal am
-Fernseher bestätigt wird. Beim ersten Mal fragt das System außerdem, ob HA TV Menu Apps
-installieren darf (Fire TV: *Mein Fire TV → Entwickleroptionen → Apps unbekannter Herkunft*).
+The app checks for a new release when the setup screen opens and twice a day. If there is one, the
+setup screen shows an update button and the update entity in Home Assistant offers to install it.
+Android requires the installation to be confirmed once on the TV. The first time, the system also
+asks whether HA TV Menu may install apps (Fire TV: *My Fire TV → Developer options → Apps from
+unknown sources*).
 
-## Selbst bauen
+## Building
 
-Benötigt JDK 17+ und das Android SDK (Plattform 34).
+Requires JDK 17+ and the Android SDK (platform 34).
 
 ```bash
-./gradlew assembleDebug        # unsignierte Debug-APK
-./gradlew assembleRelease      # signiert, braucht keystore.properties
+./gradlew assembleDebug        # unsigned debug APK
+./gradlew assembleRelease      # signed, needs keystore.properties
 ```
 
-`keystore.properties` (nicht im Repo):
+`keystore.properties` (not in the repo):
 
 ```properties
 storeFile=release.jks
@@ -174,15 +175,20 @@ keyAlias=…
 keyPassword=…
 ```
 
-Für eigene Builds lassen sich Zugangsdaten aus einer `.env` fest einbauen
-(`./gradlew assembleRelease -PembedEnv=true`, Schlüssel wie `HA_URL`, `HA_TOKEN`, `MQTT_HOST` …).
-Solche APKs nie weitergeben. Mit `./push-config.sh <TV-IP>` lässt sich die `.env` auch ohne
-Neubau per ADB auf den Fernseher übertragen.
+For personal builds, credentials can be baked in from a `.env` file
+(`./gradlew assembleRelease -PembedEnv=true`, keys such as `HA_URL`, `HA_TOKEN`, `MQTT_HOST` …).
+Never share such APKs. `./push-config.sh <tv-ip>` copies the `.env` to the TV via ADB without
+rebuilding (does not work on every Android version – on newer ones the app cannot see files
+placed via ADB; use the phone page instead).
 
-**Releases:** Ein Tag `vX.Y.Z` pushen – die GitHub Action baut, signiert und veröffentlicht die
-APK. Benötigte Repository-Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`,
-`KEY_PASSWORD`.
+**Translations:** All texts live in one table in `tools/translations.py`. After editing, run
+`python3 tools/translations.py app/src/main/res` to regenerate the `strings.xml` of every language.
+To add a language, add a column and list it in `LANGS`, `SetupServer.LANGUAGES` and
+`res/xml/locales_config.xml`.
 
-## Lizenz
+**Releases:** push a tag `vX.Y.Z` – the GitHub Action builds, signs and publishes the APK.
+Required repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+
+## License
 
 [MIT](LICENSE)

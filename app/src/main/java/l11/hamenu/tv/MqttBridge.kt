@@ -30,11 +30,11 @@ class MqttBridge(
     private val buttons: Map<String, () -> Unit>,
     private val onStatus: (String?) -> Unit = {},
 ) {
-    private class Button(val key: String, val name: String, val icon: String)
+    private class Button(val key: String, val nameRes: Int, val icon: String)
 
     private val buttonDefs = listOf(
-        Button("test_ring", "Klingel-Popup testen", "mdi:bell-ring"),
-        Button("open_menu", "Menü öffnen", "mdi:menu"),
+        Button("test_ring", R.string.mqtt_btn_test_ring, "mdi:bell-ring"),
+        Button("open_menu", R.string.mqtt_btn_open_menu, "mdi:menu"),
     )
 
     @SuppressLint("HardwareIds")
@@ -49,8 +49,8 @@ class MqttBridge(
     private var screenOn = true
 
     fun start() {
-        if (cfg.mqttHost.isBlank()) { onStatus("Nicht eingerichtet (optional)"); return }
-        onStatus("Verbinde …")
+        if (cfg.mqttHost.isBlank()) { onStatus(tr(R.string.mqtt_not_configured)); return }
+        onStatus(tr(R.string.st_connecting))
         val c = MqttAsyncClient("tcp://${cfg.mqttHost}:${cfg.mqttPort}", nodeId, MemoryPersistence())
         client = c
         c.setCallback(object : MqttCallbackExtended {
@@ -61,7 +61,7 @@ class MqttBridge(
             }
             override fun connectionLost(cause: Throwable?) {
                 Log.w(TAG, "MQTT connection lost", cause)
-                main.post { if (client === c) onStatus("Verbindung verloren – verbinde neu …") }
+                main.post { if (client === c) onStatus(tr(R.string.mqtt_reconnecting)) }
             }
             override fun messageArrived(topic: String, message: MqttMessage) {
                 val payload = String(message.payload, Charsets.UTF_8)
@@ -86,15 +86,15 @@ class MqttBridge(
                     Log.w(TAG, "MQTT connect failed", exception)
                     val code = (exception as? org.eclipse.paho.client.mqttv3.MqttException)?.reasonCode
                     val msg = when (code) {
-                        4, 5 -> "Login abgelehnt (Benutzer/Passwort)"
-                        else -> "Broker nicht erreichbar"
+                        4, 5 -> tr(R.string.mqtt_login_rejected)
+                        else -> tr(R.string.mqtt_unreachable)
                     }
                     main.post { if (client === c) onStatus(msg) }
                     // automatic reconnect only kicks in after a first successful connect
                     main.postDelayed({ if (client === c && !c.isConnected) runCatching { c.reconnect() } }, 30_000)
                 }
             })
-        }.onFailure { Log.w(TAG, "MQTT start failed", it); onStatus("Ungültige Broker-Adresse") }
+        }.onFailure { Log.w(TAG, "MQTT start failed", it); onStatus(tr(R.string.mqtt_invalid_address)) }
     }
 
     fun stop() {
@@ -129,7 +129,7 @@ class MqttBridge(
             .put("installed_version", Updater.current)
             .put("latest_version", rel?.version ?: Updater.current)
             .put("title", "HA TV Menu")
-            .put("in_progress", Updater.status?.startsWith("Update fehlgeschlagen") == false)
+            .put("in_progress", Updater.busy)
         rel?.let { o.put("release_url", it.pageUrl).put("release_summary", it.notes) }
         publish(c, "$base/update/state", o.toString())
     }
@@ -164,7 +164,7 @@ class MqttBridge(
 
     private fun device() = JSONObject()
         .put("identifiers", JSONArray().put(nodeId))
-        .put("name", "$deviceName HA-Menü")
+        .put("name", tr(R.string.mqtt_device, deviceName))
         .put("manufacturer", "HA TV Menu")
         .put("model", Build.MODEL.replace('_', ' '))
         .put("sw_version", BuildConfig.VERSION_NAME)
@@ -179,7 +179,7 @@ class MqttBridge(
 
     private fun publishDiscovery(c: MqttAsyncClient) {
         for (f in Settings.FIELDS) {
-            val o = common(f.key, f.name, f.icon)
+            val o = common(f.key, tr(f.nameRes), f.icon)
                 .put("state_topic", "$base/${f.key}/state")
                 .put("command_topic", "$base/${f.key}/set")
             val component = when (f.type) {
@@ -203,17 +203,17 @@ class MqttBridge(
             publish(c, "homeassistant/$component/$nodeId/${f.key}/config", o.toString())
         }
         for (b in buttonDefs) {
-            val o = common(b.key, b.name, b.icon).put("command_topic", "$base/${b.key}/press")
+            val o = common(b.key, tr(b.nameRes), b.icon).put("command_topic", "$base/${b.key}/press")
             publish(c, "homeassistant/button/$nodeId/${b.key}/config", o.toString())
         }
-        val update = common("update", "App-Update", "mdi:update")
+        val update = common("update", tr(R.string.mqtt_update), "mdi:update")
             .put("state_topic", "$base/update/state")
             .put("command_topic", "$base/update/press")
             .put("payload_install", "install")
             .put("entity_category", "config")
         publish(c, "homeassistant/update/$nodeId/update/config", update.toString())
 
-        val screen = common("screen", "Bildschirm", "mdi:television")
+        val screen = common("screen", tr(R.string.mqtt_screen), "mdi:television")
             .put("state_topic", "$base/screen/state")
             .put("device_class", "power")
         publish(c, "homeassistant/binary_sensor/$nodeId/screen/config", screen.toString())

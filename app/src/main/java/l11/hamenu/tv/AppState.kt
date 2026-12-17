@@ -7,9 +7,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 /** Process-wide status shared between the service, the setup screen and the setup web page. */
 object AppState {
     /** null = connected, otherwise a human-readable problem. */
-    @Volatile var haStatus: String? = "Nicht eingerichtet"
+    @Volatile var haStatus: String? = tr(R.string.st_not_configured)
         private set
-    @Volatile var mqttStatus: String? = "Nicht eingerichtet"
+    @Volatile var mqttStatus: String? = tr(R.string.st_not_configured)
         private set
     @Volatile var serviceRunning = false
         private set

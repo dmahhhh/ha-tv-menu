@@ -122,7 +122,7 @@ class KeyInterceptService : AccessibilityService() {
         }
 
         subscribeBell()
-        if (power.isInteractive) conn.start() else AppState.setHa("Bildschirm aus")
+        if (power.isInteractive) conn.start() else AppState.setHa(tr(R.string.st_screen_off))
         Log.i(TAG, "setup done: label=${s.haLabel} bell=${s.doorbellEntity} lock=${s.lockEntity} " +
             "cam=${s.camera} trigger=${s.triggerKey}${if (s.triggerLong) " (lang)" else ""}")
     }
