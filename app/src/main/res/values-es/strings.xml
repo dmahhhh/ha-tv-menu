@@ -145,6 +145,7 @@
     <string name="web_bell_entity_note">(pasa a «on» al llamar)</string>
     <string name="web_lock">Cerradura</string>
     <string name="web_lock_note">(opcional, para «Abrir puerta»)</string>
+    <string name="web_frigate">URL de Frigate</string>
     <string name="web_camera">Cámara</string>
     <string name="web_sugg_loading">Cargando sugerencias de Home Assistant …</string>
     <string name="web_save">Guardar</string>

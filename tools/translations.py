@@ -179,6 +179,7 @@ T = {
 'web_bell_entity_note': ("(turns “on” when someone rings)","(wird beim Klingeln „on“)","(passe à « on » quand on sonne)","(zmienia się na „on” przy dzwonku)","(pasa a «on» al llamar)"),
 'web_lock': ("Door lock","Türschloss","Serrure","Zamek drzwi","Cerradura"),
 'web_lock_note': ("(optional, for “Open door”)","(optional, für „Tür öffnen“)","(facultatif, pour « Ouvrir la porte »)","(opcjonalnie, do „Otwórz drzwi”)","(opcional, para «Abrir puerta»)"),
+'web_frigate': ("Frigate URL","Frigate-URL","URL Frigate","Adres URL Frigate","URL de Frigate"),
 'web_camera': ("Camera","Kamera","Caméra","Kamera","Cámara"),
 'web_sugg_loading': ("Loading suggestions from Home Assistant …","Vorschläge aus Home Assistant werden geladen …","Chargement des suggestions depuis Home Assistant …","Wczytywanie podpowiedzi z Home Assistant …","Cargando sugerencias de Home Assistant …"),
 'web_save': ("Save","Speichern","Enregistrer","Zapisz","Guardar"),

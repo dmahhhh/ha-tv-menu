@@ -145,6 +145,7 @@
     <string name="web_bell_entity_note">(zmienia się na „on” przy dzwonku)</string>
     <string name="web_lock">Zamek drzwi</string>
     <string name="web_lock_note">(opcjonalnie, do „Otwórz drzwi”)</string>
+    <string name="web_frigate">Adres URL Frigate</string>
     <string name="web_camera">Kamera</string>
     <string name="web_sugg_loading">Wczytywanie podpowiedzi z Home Assistant …</string>
     <string name="web_save">Zapisz</string>

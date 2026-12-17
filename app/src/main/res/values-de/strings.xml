@@ -145,6 +145,7 @@
     <string name="web_bell_entity_note">(wird beim Klingeln „on“)</string>
     <string name="web_lock">Türschloss</string>
     <string name="web_lock_note">(optional, für „Tür öffnen“)</string>
+    <string name="web_frigate">Frigate-URL</string>
     <string name="web_camera">Kamera</string>
     <string name="web_sugg_loading">Vorschläge aus Home Assistant werden geladen …</string>
     <string name="web_save">Speichern</string>

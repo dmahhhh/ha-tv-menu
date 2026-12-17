@@ -146,6 +146,7 @@
     <string name="web_bell_entity_note">(turns “on” when someone rings)</string>
     <string name="web_lock">Door lock</string>
     <string name="web_lock_note">(optional, for “Open door”)</string>
+    <string name="web_frigate">Frigate URL</string>
     <string name="web_camera">Camera</string>
     <string name="web_sugg_loading">Loading suggestions from Home Assistant …</string>
     <string name="web_save">Save</string>

@@ -61,14 +61,14 @@
     <fieldset>
       <legend>{{t:bell_legend}}</legend>
       <label for="bell">{{t:bell_entity}} <small>{{t:bell_entity_note}}</small></label>
-      <input id="bell" name="DOORBELL_ENTITY" value="{{BELL_ENTITY}}" list="dl_bell" placeholder="switch.tuerklingel" autocapitalize="off">
+      <input id="bell" name="DOORBELL_ENTITY" value="{{BELL_ENTITY}}" list="dl_bell" placeholder="binary_sensor.doorbell" autocapitalize="off">
       <label for="lock">{{t:lock}} <small>{{t:lock_note}}</small></label>
-      <input id="lock" name="DOORBELL_LOCK_ENTITY" value="{{LOCK_ENTITY}}" list="dl_lock" placeholder="lock.haustuer" autocapitalize="off">
+      <input id="lock" name="DOORBELL_LOCK_ENTITY" value="{{LOCK_ENTITY}}" list="dl_lock" placeholder="lock.front_door" autocapitalize="off">
       <div class="row">
-        <div><label for="frigate">Frigate-URL</label>
+        <div><label for="frigate">{{t:frigate}}</label>
           <input id="frigate" name="FRIGATE_URL" value="{{FRIGATE_URL}}" placeholder="http://frigate.local:5000" inputmode="url" autocapitalize="off"></div>
         <div class="small" style="flex:0 0 140px"><label for="cam">{{t:camera}}</label>
-          <input id="cam" name="DOORBELL_CAMERA" value="{{CAMERA}}" list="dl_cam" placeholder="haustuer" autocapitalize="off"></div>
+          <input id="cam" name="DOORBELL_CAMERA" value="{{CAMERA}}" list="dl_cam" placeholder="front_door" autocapitalize="off"></div>
       </div>
       <div class="hint" id="sugg">{{t:sugg_loading}}</div>
       <datalist id="dl_bell"></datalist><datalist id="dl_lock"></datalist><datalist id="dl_cam"></datalist>

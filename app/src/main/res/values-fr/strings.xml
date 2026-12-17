@@ -145,6 +145,7 @@
     <string name="web_bell_entity_note">(passe à « on » quand on sonne)</string>
     <string name="web_lock">Serrure</string>
     <string name="web_lock_note">(facultatif, pour « Ouvrir la porte »)</string>
+    <string name="web_frigate">URL Frigate</string>
     <string name="web_camera">Caméra</string>
     <string name="web_sugg_loading">Chargement des suggestions depuis Home Assistant …</string>
     <string name="web_save">Enregistrer</string>

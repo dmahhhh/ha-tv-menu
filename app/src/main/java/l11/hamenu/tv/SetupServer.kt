@@ -258,6 +258,7 @@ class SetupServer(
             "bell_legend" to R.string.web_bell_legend, "bell_entity" to R.string.web_bell_entity,
             "bell_entity_note" to R.string.web_bell_entity_note, "lock" to R.string.web_lock,
             "lock_note" to R.string.web_lock_note, "camera" to R.string.web_camera,
+            "frigate" to R.string.web_frigate,
             "sugg_loading" to R.string.web_sugg_loading, "save" to R.string.web_save,
         )
         /** texts used by the page's script (window.T) */

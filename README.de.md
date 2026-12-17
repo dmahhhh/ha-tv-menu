@@ -26,6 +26,18 @@ nach der Sprache des Handys.
 
 > 🤖 Installierst du die App mit Hilfe eines KI-Assistenten? Gib ihm [LLM_INSTALL.md](LLM_INSTALL.md).
 
+## Screenshots
+
+| Seitenmenü | Klingel-Popup |
+|---|---|
+| ![Seitenmenü mit Lichtern und Rollladen](docs/screenshots/menu.png) | ![Klingel-Popup mit Kamerabild und „Tür öffnen“](docs/screenshots/doorbell.png) |
+
+| Einrichtung am Fernseher | Einrichtungsseite auf dem Handy |
+|---|---|
+| ![Einrichtungsbildschirm mit fünf Schritten und QR-Code](docs/screenshots/setup.png) | <img src="docs/screenshots/phone.png" width="260" alt="Einrichtungsseite auf dem Handy"> |
+
+<sub>Aufgenommen im Android-TV-Emulator, hier auf Englisch. Das Kamerabild ist ein Beispielbild.</sub>
+
 ## Voraussetzungen
 
 - Android TV / Google TV ab Android 7.1 oder ein Fire TV (Fire OS 6/7/8)

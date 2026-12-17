@@ -24,6 +24,18 @@ The app speaks English, German, French, Polish and Spanish, following the TV's s
 
 > 🤖 Installing with the help of an AI assistant? Give it [LLM_INSTALL.md](LLM_INSTALL.md).
 
+## Screenshots
+
+| Side menu | Doorbell popup |
+|---|---|
+| ![Side menu with lights and a cover](docs/screenshots/menu.png) | ![Doorbell popup with camera view and "Open door"](docs/screenshots/doorbell.png) |
+
+| Setup screen on the TV | Setup page on the phone |
+|---|---|
+| ![Setup screen with five steps and QR code](docs/screenshots/setup.png) | <img src="docs/screenshots/phone.png" width="260" alt="Phone setup page"> |
+
+<sub>Taken on the Android TV emulator. The camera picture is a demo image.</sub>
+
 ## Requirements
 
 - Android TV / Google TV with Android 7.1 or newer, or a Fire TV (Fire OS 6/7/8)
