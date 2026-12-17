@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  video, img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #img { display: none; }
+  #msg { position: absolute; left: 16px; bottom: 12px; color: rgba(255,255,255,.6); font: 16px sans-serif; }
+</style>
+</head>
+<body>
+<video id="v" autoplay muted playsinline></video>
+<img id="img" alt="">
+<div id="msg">Verbinde Kamera …</div>
+<script>
+// Live view via go2rtc MSE (proxied by Frigate); falls back to polling Frigate snapshots.
+const WS_URL = '__WS__';
+const SNAP_URL = '__SNAP__';
+const v = document.getElementById('v');
+const img = document.getElementById('img');
+const msg = document.getElementById('msg');
+let ws = null, fallback = false, gotFrame = false;
+
+function startSnapshots(reason) {
+  if (fallback || gotFrame) return;
+  fallback = true;
+  console.log('snapshot fallback: ' + reason);
+  try { if (ws) ws.close(); } catch (e) {}
+  v.style.display = 'none';
+  img.style.display = 'block';
+  const sep = SNAP_URL.indexOf('?') >= 0 ? '&' : '?';
+  const load = () => { img.src = SNAP_URL + sep + 't=' + Date.now(); };
+  img.onload = () => { msg.textContent = ''; setTimeout(load, 250); };
+  img.onerror = () => setTimeout(load, 1500);
+  load();
+}
+
+const CODECS = ['avc1.640029', 'avc1.64002A', 'avc1.640033', 'avc1.4D401F', 'avc1.42E01E',
+                'hvc1.1.6.L153.B0', 'mp4a.40.2', 'mp4a.40.5', 'flac', 'opus'];
+
+if (!WS_URL || !window.MediaSource) {
+  startSnapshots('no MSE');
+} else {
+  const ms = new MediaSource();
+  v.src = URL.createObjectURL(ms);
+  ms.addEventListener('sourceopen', () => {
+    let sb = null;
+    const queue = [];
+    const pump = () => {
+      if (sb && !sb.updating && queue.length) {
+        try { sb.appendBuffer(queue.shift()); } catch (e) { startSnapshots('append ' + e); }
+      }
+    };
+    const trim = () => {
+      if (!sb || sb.updating || !v.buffered.length) return;
+      const end = v.buffered.end(v.buffered.length - 1);
+      if (end - v.currentTime > 1.5) v.currentTime = end - 0.3;   // stay at live edge
+      const start = v.buffered.start(0);
+      if (end - start > 30) { try { sb.remove(start, end - 10); } catch (e) {} }
+    };
+    ws = new WebSocket(WS_URL);
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => {
+      const ok = CODECS.filter(c => MediaSource.isTypeSupported('video/mp4; codecs="' + c + '"'));
+      ws.send(JSON.stringify({ type: 'mse', value: ok.join(',') }));
+    };
+    ws.onmessage = ev => {
+      if (typeof ev.data === 'string') {
+        const m = JSON.parse(ev.data);
+        if (m.type === 'mse') {
+          sb = ms.addSourceBuffer(m.value);
+          sb.mode = 'segments';
+          sb.addEventListener('updateend', () => { trim(); pump(); });
+        } else if (m.type === 'error') {
+          startSnapshots(m.value);
+        }
+      } else {
+        queue.push(ev.data);
+        pump();
+      }
+    };
+    ws.onerror = () => startSnapshots('ws error');
+    ws.onclose = () => startSnapshots('ws closed');
+  });
+}
+
+v.addEventListener('loadeddata', () => { v.play().catch(() => {}); });
+v.addEventListener('playing', () => { if (!gotFrame) console.log('live stream playing (MSE)'); gotFrame = true; msg.textContent = ''; });
+setTimeout(() => startSnapshots('timeout'), 6000);
+</script>
+</body>
+</html>

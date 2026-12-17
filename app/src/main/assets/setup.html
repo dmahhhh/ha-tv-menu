@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HA TV Menu – Einrichtung</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 16px/1.45 system-ui, sans-serif; background: #0e0e12; color: #eee; }
+  main { max-width: 520px; margin: 0 auto; padding: 24px 18px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h1 span { color: #ffc446; }
+  p.lead { color: #aaa; margin: 0 0 20px; }
+  fieldset { border: 1px solid #2a2a33; border-radius: 14px; padding: 14px 16px 6px; margin: 0 0 16px; }
+  legend { padding: 0 6px; color: #ffc446; font-weight: 600; }
+  label { display: block; font-size: 14px; color: #bbb; margin: 8px 0 4px; }
+  input { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #333;
+          background: #17171d; color: #fff; font-size: 16px; }
+  input:focus { outline: 2px solid #ffc446; border-color: transparent; }
+  .row { display: flex; gap: 10px; } .row > div { flex: 1; } .row > div.small { flex: 0 0 100px; }
+  .hint { font-size: 13px; color: #888; margin: 4px 0 8px; } a { color: #7cc4ff; }
+  button { width: 100%; padding: 14px; border: 0; border-radius: 12px; background: #2ea05a; color: #fff;
+           font-size: 18px; font-weight: 700; margin-top: 4px; }
+  button:disabled { opacity: .5; }
+  #msg { margin: 14px 0 0; min-height: 1.4em; }
+  .err { color: #ff7b7b; } .ok { color: #6fdc8c; }
+  #status { margin-top: 18px; display: none; border: 1px solid #2a2a33; border-radius: 14px; padding: 12px 16px; }
+  #status div { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HA TV Menu <span>Einrichtung</span></h1>
+  <p class="lead">Zugangsdaten für deinen Fernseher. Diese Seite funktioniert nur, solange die Einrichtung auf dem Fernseher geöffnet ist. Alles Weitere stellst du danach in Home Assistant ein.</p>
+
+  <form id="f" autocomplete="off">
+    <fieldset>
+      <legend>Home Assistant</legend>
+      <label for="ha_url">Adresse</label>
+      <input id="ha_url" name="HA_URL" value="{{HA_URL}}" placeholder="http://homeassistant.local:8123" inputmode="url">
+      <label for="ha_token">Langlebiges Zugangstoken</label>
+      <input id="ha_token" name="HA_TOKEN" type="password" placeholder="{{TOKEN_HINT}}">
+      <div class="hint">Profil → Sicherheit → Langlebige Zugangstoken. {{TOKEN_LINK}}</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>MQTT (empfohlen)</legend>
+      <div class="row">
+        <div><label for="mqtt_host">Broker</label>
+          <input id="mqtt_host" name="MQTT_HOST" value="{{MQTT_HOST}}" placeholder="192.168.1.10"></div>
+        <div class="small"><label for="mqtt_port">Port</label>
+          <input id="mqtt_port" name="MQTT_PORT" value="{{MQTT_PORT}}" inputmode="numeric"></div>
+      </div>
+      <label for="mqtt_user">Benutzer</label>
+      <input id="mqtt_user" name="MQTT_USER" value="{{MQTT_USER}}">
+      <label for="mqtt_pass">Passwort</label>
+      <input id="mqtt_pass" name="MQTT_PASSWORD" type="password" placeholder="{{PASS_HINT}}">
+      <div class="hint">Damit erscheint der Fernseher als Gerät in Home Assistant und alles lässt sich dort einstellen
+        (Farben, Texte, Taste, Klingel …). Ohne MQTT gelten die Werte von dieser Seite.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Klingel (optional)</legend>
+      <label for="bell">Klingel-Entity <small>(wird beim Klingeln „on“)</small></label>
+      <input id="bell" name="DOORBELL_ENTITY" value="{{BELL_ENTITY}}" list="dl_bell" placeholder="switch.tuerklingel" autocapitalize="off">
+      <label for="lock">Türschloss <small>(optional, für „Tür öffnen“)</small></label>
+      <input id="lock" name="DOORBELL_LOCK_ENTITY" value="{{LOCK_ENTITY}}" list="dl_lock" placeholder="lock.haustuer" autocapitalize="off">
+      <div class="row">
+        <div><label for="frigate">Frigate-URL</label>
+          <input id="frigate" name="FRIGATE_URL" value="{{FRIGATE_URL}}" placeholder="http://frigate.local:5000" inputmode="url" autocapitalize="off"></div>
+        <div class="small" style="flex:0 0 140px"><label for="cam">Kamera</label>
+          <input id="cam" name="DOORBELL_CAMERA" value="{{CAMERA}}" list="dl_cam" placeholder="haustuer" autocapitalize="off"></div>
+      </div>
+      <div class="hint" id="sugg">Vorschläge aus Home Assistant werden geladen …</div>
+      <datalist id="dl_bell"></datalist><datalist id="dl_lock"></datalist><datalist id="dl_cam"></datalist>
+    </fieldset>
+
+
+    <button id="save" type="submit">Speichern</button>
+    <div id="msg"></div>
+  </form>
+
+  <div id="status">
+    <div id="s_ha"></div>
+    <div id="s_mqtt"></div>
+    <div id="s_svc"></div>
+  </div>
+</main>
+<script>
+const f = document.getElementById('f'), msg = document.getElementById('msg'), btn = document.getElementById('save');
+f.addEventListener('submit', async e => {
+  e.preventDefault();
+  btn.disabled = true; msg.className = ''; msg.textContent = 'Speichere …';
+  const data = Object.fromEntries(new FormData(f).entries());
+  try {
+    const r = await fetch('save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    const j = await r.json();
+    if (j.ok) {
+      msg.className = 'ok'; msg.textContent = 'Gespeichert – der Fernseher verbindet sich …';
+      document.getElementById('ha_token').value = ''; document.getElementById('mqtt_pass').value = '';
+      poll(); setTimeout(suggest, 3000);
+    } else { msg.className = 'err'; msg.textContent = j.error || 'Fehler'; }
+  } catch (err) { msg.className = 'err'; msg.textContent = 'Fernseher nicht erreichbar – ist die Einrichtung noch geöffnet?'; }
+  btn.disabled = false;
+});
+// entity suggestions from Home Assistant (once it is configured)
+let suggested = false;
+async function suggest() {
+  if (suggested) return;
+  try {
+    const j = await (await fetch('entities')).json();
+    const hint = document.getElementById('sugg');
+    if (!j.ok) { hint.textContent = j.error + ' – Vorschläge erscheinen nach dem Speichern.'; return; }
+    const fill = (id, list) => { document.getElementById(id).innerHTML = list.map(v => '<option value="' + v.replace(/"/g, '') + '">').join(''); };
+    fill('dl_bell', j.bell); fill('dl_lock', j.lock); fill('dl_cam', j.camera);
+    hint.textContent = 'Vorschläge aus Home Assistant geladen – in ein Feld tippen.';
+    suggested = true;
+  } catch (e) {}
+}
+suggest();
+
+let timer = null;
+function line(el, name, ok, text) {
+  el.innerHTML = (ok ? '✅ ' : '⏳ ') + '<b>' + name + ':</b> ' + text.replace(/</g, '&lt;');
+}
+async function poll() {
+  document.getElementById('status').style.display = 'block';
+  clearTimeout(timer);
+  try {
+    const s = await (await fetch('status')).json();
+    line(document.getElementById('s_ha'), 'Home Assistant', s.haOk, s.ha);
+    line(document.getElementById('s_mqtt'), 'MQTT', s.mqttOk, s.mqtt);
+    line(document.getElementById('s_svc'), 'Bedienungshilfe', s.service,
+         s.service ? 'aktiv' : 'noch nicht aktiviert – siehe Fernseher');
+  } catch (e) {}
+  timer = setTimeout(poll, 1500);
+}
+</script>
+</body>
+</html>

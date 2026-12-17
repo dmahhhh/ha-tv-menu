@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">HA TV Menu</string>
+    <string name="a11y_description">Fängt die App-Galerie-Taste ab und zeigt ein Home-Assistant-Menü an.</string>
+</resources>
