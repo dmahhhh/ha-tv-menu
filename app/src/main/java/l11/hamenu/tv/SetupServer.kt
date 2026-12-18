@@ -6,6 +6,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import org.json.JSONObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.BufferedInputStream
 import java.io.InputStream
 import java.net.InetSocketAddress
@@ -32,6 +34,7 @@ class SetupServer(
     @Volatile var port: Int = 0
         private set
 
+    private val customizations = EntityCustomizationStore(ctx)
     private var server: ServerSocket? = null
     private val pool = Executors.newCachedThreadPool()
     private val main = Handler(Looper.getMainLooper())
@@ -75,7 +78,7 @@ class SetupServer(
             if (lower.startsWith("accept-language:")) languages = lower.substringAfter(':')
         }
         val res = localized(languages)
-        val body = if (length in 1..MAX_BODY) ByteArray(length).also { readFully(input, it) } else ByteArray(0)
+        val body = if (length in 1..(if (path.endsWith("/editor/save")) 256 * 1024 else MAX_BODY)) ByteArray(length).also { readFully(input, it) } else ByteArray(0)
 
         val base = "/s/$secret"
         val sub = if (path == base || path.startsWith("$base/")) path.removePrefix(base).substringBefore('?') else null
@@ -85,6 +88,11 @@ class SetupServer(
             method == "GET" && sub == "/" -> Triple(200, "text/html; charset=utf-8", page(res))
             method == "GET" && sub == "/status" -> Triple(200, "application/json", status(res).toString())
             method == "GET" && sub == "/entities" -> entities(res)
+            method == "GET" && sub == "/editor" -> Triple(200, "text/html; charset=utf-8",
+                ctx.assets.open("editor.html").bufferedReader().use { it.readText() }
+                    .replace("{{LANG}}", res.resources.configuration.locales[0].language))
+            method == "GET" && sub == "/editor/entities" -> editorEntities(res)
+            method == "POST" && sub == "/editor/save" -> editorSave(res, String(body, Charsets.UTF_8))
             method == "POST" && sub == "/save" -> save(res, String(body, Charsets.UTF_8))
             else -> Triple(404, "text/plain", "not found")
         }
@@ -176,6 +184,33 @@ class SetupServer(
         }
         return Triple(200, "application/json",
             JSONObject().put("ok", true).put("bell", bell).put("lock", lock).put("camera", cam).toString())
+    }
+
+    private fun editorEntities(res: Context): Triple<Int, String, String> {
+        val cfg = Config.load(ctx)
+        if (cfg.haUrl.isBlank() || cfg.haToken.isBlank()) return err(409, res.getString(R.string.web_ha_not_setup))
+        val entities = runCatching {
+            val template = HaEntity.ENTITY_TEMPLATE.replace("'__LABEL__'", JSONObject.quote(settings().haLabel))
+            val req = okhttp3.Request.Builder().url(cfg.haUrl.trimEnd('/') + "/api/template")
+                .header("Authorization", "Bearer ${cfg.haToken}")
+                .post(JSONObject().put("template", template).toString().toRequestBody("application/json".toMediaType())).build()
+            okhttp3.OkHttpClient().newCall(req).execute().use { r ->
+                if (!r.isSuccessful) error("HTTP ${r.code}")
+                HaEntity.parseList(r.body!!.string())
+            }
+        }.getOrElse { return err(502, res.getString(R.string.web_ha_unreachable)) }
+        val data = customizations.snapshot()
+        val rows = org.json.JSONArray()
+        for (e in entities) rows.put(JSONObject().put("id", e.id).put("name", e.name).put("area", e.area)
+            .put("favorite", e.favorite).put("custom", EntityCustomization.forId(data, e.id).json()))
+        return Triple(200, "application/json", JSONObject().put("ok", true).put("entities", rows).put("favoriteLimit", customizations.favoriteLimit()).toString())
+    }
+
+    private fun editorSave(res: Context, body: String): Triple<Int, String, String> {
+        val saved = runCatching { val json = JSONObject(body); customizations.save(json.getJSONObject("changes"), json.getInt("favoriteLimit")) }
+            .getOrElse { return err(400, res.getString(R.string.web_bad_request)) }
+        if (!saved) return err(500, res.getString(R.string.web_bad_request))
+        return Triple(200, "application/json", """{"ok":true}""")
     }
 
     private fun err(code: Int, msg: String) =

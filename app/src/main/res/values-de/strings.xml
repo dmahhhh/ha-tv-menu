@@ -44,7 +44,7 @@
     <string name="bell_hold">Halten …</string>
     <string name="bell_opening">Tür wird geöffnet …</string>
     <string name="unknown">unbekannt</string>
-    <string name="def_menu_hint">"OK schalten  ·  ◀ ▶ dimmen / Position  ·  Zurück schließen"</string>
+    <string name="def_menu_hint">"OK öffnen / schalten · ◀ ▶ ändern · Zurück"</string>
     <string name="def_bell_title">"🔔  Es klingelt"</string>
     <string name="def_bell_open">"🚪  Tür öffnen (OK halten)"</string>
     <string name="def_bell_opened">✓ Tür geöffnet</string>
@@ -158,4 +158,27 @@
     <string name="js_service">Bedienungshilfe</string>
     <string name="js_active">aktiv</string>
     <string name="js_not_active">noch nicht aktiviert – siehe Fernseher</string>
+    <string name="ent_hvac_heat">Heizen</string>
+    <string name="ent_hvac_cool">Kühlen</string>
+    <string name="ent_hvac_heat_cool">Heizen / Kühlen</string>
+    <string name="ent_hvac_auto">Automatik</string>
+    <string name="ent_hvac_dry">Entfeuchten</string>
+    <string name="ent_hvac_fan">Lüften</string>
+    <string name="ent_pick_option">Option auswählen</string>
+    <string name="ent_pick_mode">Betriebsmodus</string>
+    <string name="ent_pick_hint">▲ ▼ auswählen · OK bestätigen · Zurück</string>
+    <string name="cat_favorites">Favoriten</string>
+    <string name="cat_categories">Kategorien</string>
+    <string name="cat_lights">Lichter</string>
+    <string name="cat_climate">Klima</string>
+    <string name="cat_switches">Schalter</string>
+    <string name="cat_covers">Rollläden</string>
+    <string name="cat_scenes">Szenen</string>
+    <string name="cat_other">Sonstiges</string>
+    <string name="mqtt_btn_test_notification">Benachrichtigung testen</string>
+    <string name="mqtt_notification_topic">MQTT-Thema für Benachrichtigungen</string>
+    <string name="f_notifications_enabled">Benachrichtigungen aktiv</string>
+    <string name="notification_test_message">Deine TV-Benachrichtigungen funktionieren.</string>
+    <string name="cat_cameras">Kameras</string>
+    <string name="ent_camera_view">Ansehen</string>
 </resources>

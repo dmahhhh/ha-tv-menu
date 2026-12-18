@@ -3,7 +3,6 @@ package l11.hamenu.tv
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -23,7 +22,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.LinearInterpolator
-import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -39,7 +37,7 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
     private val main = Handler(Looper.getMainLooper())
 
     private var root: View? = null
-    private var web: WebView? = null
+    private var mjpeg: MjpegView? = null
     private var countdown: TextView? = null
     private var lockText: TextView? = null
     private var openBtn: TextView? = null
@@ -53,6 +51,8 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
     private var pausedByUs = false
     private var remaining = 0
     private var busy = false
+    private data class CameraPreview(val title: String, val baseUrl: String, val camera: String, val token: String?)
+    private var preview: CameraPreview? = null
 
     val isShown get() = root != null
 
@@ -65,10 +65,24 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
 
     // ---------------------------------------------------------------- show / hide
 
-    fun show() {
-        if (isShown) { resetTimeout(); return }
-        pauseMedia()
+    fun show(alreadyPaused: Boolean = false) {
+        if (isShown && preview == null) { resetTimeout(); return }
+        val paused = if (isShown) pausedByUs else false
+        if (isShown) hide(resume = false)
+        preview = null
+        openPopup(alreadyPaused || paused)
+    }
 
+    fun showCamera(entity: HaEntity, haUrl: String, haToken: String) {
+        if (isShown) return
+        preview = if (entity.frigateCamera.isNotEmpty())
+            CameraPreview(entity.name, cfg.frigateUrl, entity.frigateCamera, null)
+        else CameraPreview(entity.name, haUrl, entity.id, haToken)
+        openPopup(false)
+    }
+
+    private fun openPopup(alreadyPaused: Boolean) {
+        if (alreadyPaused) pausedByUs = true else pauseMedia()
         val view = buildView()
         val params = WindowManager.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
@@ -79,11 +93,10 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
         )
         wm.addView(view, params)
         root = view
-        view.alpha = 0f
-        view.animate().alpha(1f).setDuration(200).start()
-        openBtn?.post { openBtn?.requestFocus() }
+        mjpeg?.start()
+        (openBtn ?: closeBtn)?.let { btn -> btn.post { btn.requestFocus() } }
 
-        if (cfg.lockEntity.isNotEmpty()) {
+        if (preview == null && cfg.lockEntity.isNotEmpty()) {
             lockSub = ha.subscribe(HaConnection.subscribeEntities(cfg.lockEntity)) { ev ->
                 HaConnection.stateFrom(ev, cfg.lockEntity)?.let { showLockState(it) }
             }
@@ -91,21 +104,19 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
         resetTimeout()
     }
 
-    fun hide() {
+    fun hide(resume: Boolean = true) {
         val view = root ?: return
         root = null
         main.removeCallbacks(tick)
         holdAnim?.cancel(); holdAnim = null
         ha.unsubscribe(lockSub); lockSub = null
         busy = false
-        val w = web
-        web = null; countdown = null; lockText = null; openBtn = null
+        mjpeg?.stop()
+        mjpeg = null; countdown = null; lockText = null; openBtn = null
         closeBtn = null; titleView = null; cardView = null; scrimView = null; openFill = null
-        view.animate().alpha(0f).setDuration(150).withEndAction {
-            runCatching { wm.removeView(view) }
-            w?.destroy()
-        }.start()
-        resumeMedia()
+        runCatching { wm.removeView(view) }
+        preview = null
+        if (resume) resumeMedia() else pausedByUs = false
     }
 
     // ---------------------------------------------------------------- timeout
@@ -187,6 +198,7 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
     }
 
     private fun openDoor() {
+        if (preview != null) return
         val btn = openBtn ?: return
         busy = true
         btn.text = tr(R.string.bell_opening)
@@ -208,7 +220,6 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
 
     // ---------------------------------------------------------------- layout
 
-    @SuppressLint("SetJavaScriptEnabled")
     private fun buildView(): View {
         val dm = ctx.resources.displayMetrics
         val cardW = (dm.widthPixels * 0.62f).toInt()
@@ -236,32 +247,14 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
         header.addView(countdown)
         card.addView(header)
 
-        // live view
-        web = WebView(ctx).apply {
-            isFocusable = false
-            setBackgroundColor(Color.BLACK)
-            settings.javaScriptEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = false
-            settings.domStorageEnabled = true
-            webChromeClient = object : android.webkit.WebChromeClient() {
-                override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
-                    Log.i(TAG, "player: ${m.message()}")
-                    return true
-                }
-            }
-            val base = cfg.frigateUrl.trimEnd('/')
-            val cam = cfg.camera
-            val wsUrl = if (base.isEmpty() || cam.isEmpty()) "" else
-                base.replaceFirst(Regex("^http"), "ws") + "/live/mse/api/ws?src=$cam"
-            val snapUrl = "$base/api/$cam/latest.jpg?h=720"
-            val html = ctx.assets.open("player.html").bufferedReader().use { it.readText() }
-                .replace("__WS__", wsUrl).replace("__SNAP__", snapUrl)
-            loadDataWithBaseURL("$base/", html, "text/html", "utf-8", null)
-        }
+        // Native MJPEG: no WebView, MediaCodec or go2rtc needed.
         val videoFrame = FrameLayout(ctx).apply {
             clipToOutline = true
             background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = dp(12).toFloat() }
-            addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            val source = preview
+            mjpeg = if (source != null) MjpegView(ctx, source.baseUrl, source.camera, source.token)
+                else MjpegView(ctx, cfg.frigateUrl, cfg.camera)
+            addView(mjpeg, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
         card.addView(videoFrame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, videoH))
 
@@ -270,7 +263,7 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(16), 0, 0)
         }
-        if (cfg.lockEntity.isNotEmpty()) {
+        if (preview == null && cfg.lockEntity.isNotEmpty()) {
             openBtn = button("", fill = cfg.color("open_color")).apply {
                 setOnKeyListener { _, keyCode, ev ->
                     if (keyCode != KeyEvent.KEYCODE_DPAD_CENTER && keyCode != KeyEvent.KEYCODE_ENTER)
@@ -306,7 +299,7 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
     private fun applyStyle() {
         scrimView?.setBackgroundColor(Color.argb(cfg.percent("scrim_opacity") * 255 / 100, 0, 0, 0))
         (cardView?.background as? GradientDrawable)?.setColor(cfg.color("bell_color", cfg.percent("bell_opacity")))
-        titleView?.text = cfg.bellTitle
+        titleView?.text = preview?.title ?: cfg.bellTitle
         closeBtn?.text = cfg.bellClose
         openFill?.setColor(cfg.color("open_color"))
         if (!busy && holdAnim == null) openBtn?.text = cfg.bellOpen

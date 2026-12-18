@@ -44,7 +44,7 @@
     <string name="bell_hold">Mantén …</string>
     <string name="bell_opening">Abriendo la puerta …</string>
     <string name="unknown">desconocido</string>
-    <string name="def_menu_hint">"OK alternar  ·  ◀ ▶ atenuar / posición  ·  Atrás cierra"</string>
+    <string name="def_menu_hint">"OK abrir / alternar · ◀ ▶ ajustar · Atrás"</string>
     <string name="def_bell_title">"🔔  Llaman a la puerta"</string>
     <string name="def_bell_open">"🚪  Abrir puerta (mantén OK)"</string>
     <string name="def_bell_opened">✓ Puerta abierta</string>
@@ -158,4 +158,27 @@
     <string name="js_service">Servicio de accesibilidad</string>
     <string name="js_active">activo</string>
     <string name="js_not_active">aún no activado – mira el televisor</string>
+    <string name="ent_hvac_heat">Calefacción</string>
+    <string name="ent_hvac_cool">Refrigeración</string>
+    <string name="ent_hvac_heat_cool">Calor / frío</string>
+    <string name="ent_hvac_auto">Auto</string>
+    <string name="ent_hvac_dry">Deshumidificar</string>
+    <string name="ent_hvac_fan">Ventilación</string>
+    <string name="ent_pick_option">Elegir opción</string>
+    <string name="ent_pick_mode">Modo de funcionamiento</string>
+    <string name="ent_pick_hint">▲ ▼ elegir · OK confirmar · Atrás</string>
+    <string name="cat_favorites">Favoritos</string>
+    <string name="cat_categories">Categorías</string>
+    <string name="cat_lights">Luces</string>
+    <string name="cat_climate">Clima</string>
+    <string name="cat_switches">Interruptores</string>
+    <string name="cat_covers">Persianas</string>
+    <string name="cat_scenes">Escenas</string>
+    <string name="cat_other">Otros</string>
+    <string name="mqtt_btn_test_notification">Probar notificación</string>
+    <string name="mqtt_notification_topic">Tema MQTT de notificación</string>
+    <string name="f_notifications_enabled">Notificaciones activadas</string>
+    <string name="notification_test_message">Las notificaciones de TV funcionan.</string>
+    <string name="cat_cameras">Cámaras</string>
+    <string name="ent_camera_view">Ver</string>
 </resources>

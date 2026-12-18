@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HA TV Menu – Entity editor</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0e0e12;color:#eee;font:16px/1.45 system-ui,sans-serif}main{max-width:620px;margin:auto;padding:20px 16px 110px}a{color:#7cc4ff}h1{font-size:25px;margin:16px 0 4px}p{color:#aaa;font-size:14px}input,select,button{font:inherit;color:inherit}input,select{width:100%;padding:11px;background:#17171d;border:1px solid #3b3b44;border-radius:9px}input:focus,select:focus{outline:2px solid #ffc446}label{display:block;color:#bbb;font-size:13px;margin:10px 0 4px}article,.prefs{border:1px solid #303039;border-radius:12px;padding:14px;margin:12px 0;background:#141419}h2{font-size:16px;margin:0;overflow-wrap:anywhere}small{display:block;color:#999;overflow-wrap:anywhere}header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.star{color:#ffc446;white-space:nowrap;font-size:13px}.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}footer{position:fixed;bottom:0;left:0;right:0;background:#17171df5;border-top:1px solid #333;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}footer>div{max-width:588px;margin:auto}button{border:0;border-radius:10px;background:#2ea05a;font-weight:650;padding:12px;width:100%}button:disabled{opacity:.45}#status{margin:5px 0;font-size:14px;min-height:20px}.error{color:#ff9797}.ok{color:#7bdf99}
+</style></head><body><main>
+<a href="./" id="back"></a><h1 id="title"></h1><p id="lead"></p>
+<div class="prefs"><label for="limit" id="limitLabel"></label><select id="limit"></select><p id="limitHint"></p></div>
+<input type="search" id="search"><div id="list"></div></main>
+<footer><div><div id="status" role="status" aria-live="polite"></div><button id="save" disabled></button></div></footer>
+<script>
+const de=document.documentElement.lang==='de';
+const t=de?{back:'‹ Einrichtung',title:'Entitäten bearbeiten',lead:'Namen und Icons gelten nur auf diesem Fire TV. Die Labels in Home Assistant bleiben unverändert.',limit:'Anzahl der Favoriten',limitHint:'Standard: 3. Bei vielen Favoriten wird das Menü scrollbar.',search:'Entitäten suchen…',alias:'Anzeigename',icon:'Icon',rank:'Favoritenplatz',camera:'Frigate-Kameraname (optional)',cameraHint:'Leer: Home-Assistant-Kamerastream. Sonst exakter Name aus der Frigate-Konfiguration.',auto:'Automatisch',favorite:'★ Favorit',save:'Speichern',loading:'Entitäten werden geladen…',saved:'Gespeichert. TV-Menü neu öffnen.',empty:'Keine passenden Entitäten.',error:'Fehler: ',unsaved:'Ungespeicherte Änderungen',icons:['Standard','Licht','Thermostat','Schalter','Rollladen','Szene','Regler','Waschmaschine','Kamera','Tür','Glocke','Lüfter','TV','Steckdose','Schloss']}:{back:'‹ Setup',title:'Edit entities',lead:'Names and icons apply only to this Fire TV. Home Assistant labels are unchanged.',limit:'Number of favorites',limitHint:'Default: 3. More favorites may require scrolling.',search:'Search entities…',alias:'Display name',icon:'Icon',rank:'Favorite position',camera:'Frigate camera name (optional)',cameraHint:'Empty: Home Assistant camera stream. Otherwise enter the exact Frigate camera name.',auto:'Automatic',favorite:'★ Favorite',save:'Save',loading:'Loading entities…',saved:'Saved. Reopen the TV menu.',empty:'No matching entities.',error:'Error: ',unsaved:'Unsaved changes',icons:['Default','Light','Thermostat','Switch','Blinds','Scene','Controls','Washer','Camera','Door','Bell','Fan','TV','Plug','Lock']};
+const $=id=>document.getElementById(id);
+for(const id of ['back','title','lead','limitHint','save']) $(id).textContent=t[id];
+$('limitLabel').textContent=t.limit;$('search').placeholder=t.search;$('search').setAttribute('aria-label',t.search);
+const icons=['','light','thermometer','power','blinds','sparkles','sliders','washer','camera','door','bell','fan','tv','plug','lock'];
+let entries=[], initialLimit=3, loaded=false, saving=false;
+const original=new Map(), drafts=new Map();
+function make(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+function option(select,value,name){const o=make('option',name);o.value=value;select.append(o)}
+for(let i=1;i<=20;i++)option($('limit'),i,i);$('limit').value=3;
+function status(text,cls=''){$('status').textContent=text;$('status').className=cls}
+function changes(){const out={};for(const [id,v] of drafts)if(JSON.stringify(v)!==JSON.stringify(original.get(id)))out[id]=v;return out}
+function dirty(){return Object.keys(changes()).length>0||Number($('limit').value)!==initialLimit}
+function update(){ $('save').disabled=!loaded||saving||!dirty();if(loaded&&!saving)status(dirty()?t.unsaved:'') }
+function field(label,control){const box=make('div'),l=make('label',label);l.append(control);box.append(l);return box}
+function render(){
+ const q=$('search').value.toLowerCase().trim(), list=$('list');list.replaceChildren();
+ for(const e of entries){
+  const v=drafts.get(e.id);
+  if(![e.name,e.id,e.area,v.alias].join(' ').toLowerCase().includes(q))continue;
+  const a=make('article'),h=make('header'),info=make('div');info.append(make('h2',e.name),make('small',e.id+(e.area?' · '+e.area:'')));h.append(info);if(e.favorite){const star=make('span',t.favorite);star.className='star';h.append(star)}a.append(h);
+  const alias=make('input');alias.maxLength=64;alias.placeholder=e.name;alias.value=v.alias;alias.oninput=()=>{v.alias=alias.value.trim();update()};a.append(field(t.alias,alias));
+  const select=make('select');icons.forEach((key,i)=>option(select,key,t.icons[i]));select.value=v.icon;select.onchange=()=>{v.icon=select.value;update()};
+  const row=make('div');row.className='row';row.append(field(t.icon,select));
+  if(e.favorite){const rank=make('select');option(rank,0,t.auto);for(let i=1;i<=20;i++)option(rank,i,i);rank.value=v.rank;rank.onchange=()=>{v.rank=Number(rank.value);update()};row.append(field(t.rank,rank))}
+  a.append(row);
+  if(e.id.startsWith('camera.')){
+   const camera=make('input');camera.maxLength=128;camera.placeholder='Eingang';camera.value=v.camera||'';camera.oninput=()=>{v.camera=camera.value.trim();update()};a.append(field(t.camera,camera),make('small',t.cameraHint))
+  }
+  list.append(a);
+ }
+ if(!list.children.length)list.append(make('p',t.empty));
+}
+$('search').oninput=render;$('limit').onchange=update;
+async function request(path,opts){const r=await fetch(path,opts),data=await r.json();if(!r.ok||!data.ok)throw Error(data.error||r.status);return data}
+async function load(){status(t.loading);try{const data=await request('editor/entities');entries=data.entities;initialLimit=data.favoriteLimit;$('limit').value=initialLimit;for(const e of entries){original.set(e.id,{...e.custom});drafts.set(e.id,{...e.custom})}loaded=true;render();update()}catch(e){status(t.error+e.message,'error')}}
+$('save').onclick=async()=>{if(saving)return;saving=true;$('save').disabled=true;const data=JSON.parse(JSON.stringify(changes())),limit=Number($('limit').value);try{await request('editor/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({changes:data,favoriteLimit:limit})});for(const [id,v] of Object.entries(data))original.set(id,JSON.parse(JSON.stringify(v)));initialLimit=limit;saving=false;update();if(!dirty())status(t.saved,'ok')}catch(e){saving=false;update();status(t.error+e.message,'error')}};
+window.addEventListener('beforeunload',e=>{if(loaded&&dirty()){e.preventDefault();e.returnValue=''}});
+load();
+</script></body></html>

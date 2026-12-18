@@ -30,6 +30,7 @@ class Settings(ctx: Context, private val boot: Config) {
 
     companion object {
         val FIELDS = listOf(
+            Field("notifications_enabled", Type.SWITCH, R.string.f_notifications_enabled, "mdi:message-badge", def = "ON"),
             Field("doorbell_enabled", Type.SWITCH, R.string.f_doorbell_enabled, "mdi:doorbell-video"),
             Field("doorbell_entity", Type.TEXT, R.string.f_doorbell_entity, "mdi:doorbell"),
             Field("lock_entity", Type.TEXT, R.string.f_lock_entity, "mdi:lock"),
@@ -112,6 +113,7 @@ class Settings(ctx: Context, private val boot: Config) {
         return true
     }
 
+    val notificationsEnabled get() = raw("notifications_enabled") == "ON"
     val doorbellEnabled get() = raw("doorbell_enabled") == "ON"
     val doorbellEntity get() = raw("doorbell_entity")
     val lockEntity get() = raw("lock_entity")

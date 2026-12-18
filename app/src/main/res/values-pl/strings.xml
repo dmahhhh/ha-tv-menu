@@ -44,7 +44,7 @@
     <string name="bell_hold">Przytrzymaj …</string>
     <string name="bell_opening">Otwieranie drzwi …</string>
     <string name="unknown">nieznany</string>
-    <string name="def_menu_hint">"OK przełącz  ·  ◀ ▶ jasność / pozycja  ·  Wstecz zamyka"</string>
+    <string name="def_menu_hint">"OK otwórz / przełącz · ◀ ▶ zmień · Wstecz"</string>
     <string name="def_bell_title">"🔔  Ktoś dzwoni do drzwi"</string>
     <string name="def_bell_open">"🚪  Otwórz drzwi (przytrzymaj OK)"</string>
     <string name="def_bell_opened">✓ Drzwi otwarte</string>
@@ -158,4 +158,27 @@
     <string name="js_service">Usługa ułatwień dostępu</string>
     <string name="js_active">aktywna</string>
     <string name="js_not_active">jeszcze nie włączona – zobacz telewizor</string>
+    <string name="ent_hvac_heat">Grzanie</string>
+    <string name="ent_hvac_cool">Chłodzenie</string>
+    <string name="ent_hvac_heat_cool">Grzanie / chłodzenie</string>
+    <string name="ent_hvac_auto">Auto</string>
+    <string name="ent_hvac_dry">Osuszanie</string>
+    <string name="ent_hvac_fan">Wentylacja</string>
+    <string name="ent_pick_option">Wybierz opcję</string>
+    <string name="ent_pick_mode">Tryb pracy</string>
+    <string name="ent_pick_hint">▲ ▼ wybierz · OK zatwierdź · Wstecz</string>
+    <string name="cat_favorites">Ulubione</string>
+    <string name="cat_categories">Kategorie</string>
+    <string name="cat_lights">Światła</string>
+    <string name="cat_climate">Klimat</string>
+    <string name="cat_switches">Przełączniki</string>
+    <string name="cat_covers">Rolety</string>
+    <string name="cat_scenes">Sceny</string>
+    <string name="cat_other">Inne</string>
+    <string name="mqtt_btn_test_notification">Test powiadomienia</string>
+    <string name="mqtt_notification_topic">Temat MQTT powiadomień</string>
+    <string name="f_notifications_enabled">Powiadomienia włączone</string>
+    <string name="notification_test_message">Powiadomienia TV działają.</string>
+    <string name="cat_cameras">Kamery</string>
+    <string name="ent_camera_view">Podgląd</string>
 </resources>
