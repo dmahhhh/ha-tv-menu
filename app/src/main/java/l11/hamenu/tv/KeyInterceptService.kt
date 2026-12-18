@@ -37,6 +37,7 @@ class KeyInterceptService : AccessibilityService() {
     private var bellSub: HaConnection.Subscription? = null
     private var menu: SideMenuOverlay? = null
     private var doorbell: DoorbellOverlay? = null
+    private var notification: NotificationOverlay? = null
     private val power by lazy { getSystemService(PowerManager::class.java) }
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val main = Handler(Looper.getMainLooper())
@@ -55,6 +56,7 @@ class KeyInterceptService : AccessibilityService() {
                 }
                 Intent.ACTION_SCREEN_OFF -> {
                     menu?.hide(animate = false)
+                    notification?.hide(resume = false)
                     doorbell?.hide()
                     ha?.stop()
                     mqtt?.publishScreen(false)
@@ -95,6 +97,7 @@ class KeyInterceptService : AccessibilityService() {
     /** (Re)creates connection and overlays from the current config file. */
     fun reload() {
         menu?.hide(animate = false)
+        notification?.hide()
         doorbell?.hide()
         ha?.stop()
         mqtt?.stop()
@@ -106,18 +109,27 @@ class KeyInterceptService : AccessibilityService() {
         settings = s
         ha = conn
         bellSub = null
-        menu = SideMenuOverlay(this, conn, s)
+        menu = SideMenuOverlay(this, conn, s) { entity ->
+            if (power.isInteractive && doorbell?.isShown != true) {
+                menu?.hide(animate = false)
+                notification?.hide()
+                doorbell?.showCamera(entity, cfg.haUrl, cfg.haToken)
+            }
+        }
         doorbell = DoorbellOverlay(this, conn, s)
+        notification = NotificationOverlay(this)
         mqtt = MqttBridge(this, cfg, s, mapOf(
             "test_ring" to { ring() },
+            "test_notification" to { notifyTv(NotificationRequest(tr(R.string.mqtt_btn_test_notification), tr(R.string.notification_test_message), 10, "top_right", "check", "#8DBDFF", null, false, false)) },
             "open_menu" to { if (doorbell?.isShown != true) menu?.show() },
             "update" to { Updater.install(this) },
-        ), onStatus = { AppState.setMqtt(it) }).also {
+        ), onStatus = { AppState.setMqtt(it) }, onNotification = { notifyTv(it) }).also {
             it.publishScreen(power.isInteractive)
             it.start()
         }
         s.addListener { key ->
             if (key == "doorbell_entity") subscribeBell()
+            if (key == "notifications_enabled" && !s.notificationsEnabled) notification?.hide()
             mqtt?.publishSetting(key)
         }
 
@@ -139,7 +151,13 @@ class KeyInterceptService : AccessibilityService() {
         if (settings?.doorbellEnabled == false) { Log.i(TAG, "ring ignored, popup disabled"); return }
         Log.i(TAG, "ring!")
         menu?.hide(animate = false)
-        doorbell?.show()
+        val paused = notification?.hide(resume = false) ?: false
+        doorbell?.show(alreadyPaused = paused)
+    }
+
+    private fun notifyTv(request: NotificationRequest) {
+        if (!power.isInteractive || settings?.notificationsEnabled != true || doorbell?.isShown == true) return
+        notification?.show(request)
     }
 
     // ---------------------------------------------------------------- internals
@@ -183,9 +201,13 @@ class KeyInterceptService : AccessibilityService() {
             }
             return false
         }
+        if (menu.hasSubPage && code == KeyEvent.KEYCODE_BACK) {
+            if (up) menu.back()
+            return true
+        }
         if (code == trigger) return onTrigger(event)
         if (menu.isShown && code == KeyEvent.KEYCODE_BACK) {
-            if (up) menu.hide()
+            if (up) menu.back()
             return true
         }
         return false
@@ -249,6 +271,7 @@ class KeyInterceptService : AccessibilityService() {
         runCatching { unregisterReceiver(receiver) }
         main.removeCallbacks(longPress)
         menu?.hide(animate = false)
+        notification?.hide()
         doorbell?.hide()
         ha?.stop()
         mqtt?.stop()

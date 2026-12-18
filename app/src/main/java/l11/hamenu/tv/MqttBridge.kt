@@ -29,12 +29,14 @@ class MqttBridge(
     private val settings: Settings,
     private val buttons: Map<String, () -> Unit>,
     private val onStatus: (String?) -> Unit = {},
+    private val onNotification: (NotificationRequest) -> Unit = {},
 ) {
     private class Button(val key: String, val nameRes: Int, val icon: String)
 
     private val buttonDefs = listOf(
         Button("test_ring", R.string.mqtt_btn_test_ring, "mdi:bell-ring"),
         Button("open_menu", R.string.mqtt_btn_open_menu, "mdi:menu"),
+        Button("test_notification", R.string.mqtt_btn_test_notification, "mdi:message-badge"),
     )
 
     @SuppressLint("HardwareIds")
@@ -65,7 +67,8 @@ class MqttBridge(
             }
             override fun messageArrived(topic: String, message: MqttMessage) {
                 val payload = String(message.payload, Charsets.UTF_8)
-                main.post { onMessage(topic, payload) }
+                val retained = message.isRetained
+                main.post { if (client === c) onMessage(topic, payload, retained) }
             }
             override fun deliveryComplete(token: IMqttDeliveryToken?) {}
         })
@@ -139,16 +142,22 @@ class MqttBridge(
     private fun onConnected(c: MqttAsyncClient) {
         if (client !== c) { shutdown(c, sayOffline = false); return } // stale client from an earlier setup()
         runCatching {
-            c.subscribe(arrayOf("$base/+/set", "$base/+/press"), intArrayOf(1, 1))
+            c.subscribe(arrayOf("$base/+/set", "$base/+/press", "$base/notify", "hamenu/notify"), intArrayOf(1, 1, 1, 1))
             publishDiscovery(c)
             Settings.FIELDS.forEach { publish(c, "$base/${it.key}/state", settings.raw(it.key)) }
             publish(c, "$base/screen/state", if (screenOn) "ON" else "OFF")
+            publish(c, "$base/notification_topic/state", "$base/notify")
             publish(c, availability, "online")
             publishUpdate()
         }.onFailure { Log.w(TAG, "MQTT setup failed", it) }
     }
 
-    private fun onMessage(topic: String, payload: String) {
+    private fun onMessage(topic: String, payload: String, retained: Boolean) {
+        if (topic == "$base/notify" || topic == "hamenu/notify") {
+            if (!retained) NotificationRequest.parse(payload)?.let(onNotification)
+            return
+        }
+        if (!topic.startsWith("$base/")) return
         val parts = topic.removePrefix("$base/").split('/')
         if (parts.size != 2) return
         val (key, verb) = parts
@@ -196,7 +205,7 @@ class MqttBridge(
                     "number"
                 }
                 Settings.Type.SWITCH -> {
-                    if (f.key != "doorbell_enabled") o.put("entity_category", "config")
+                    if (f.key !in setOf("doorbell_enabled", "notifications_enabled")) o.put("entity_category", "config")
                     "switch"
                 }
             }
@@ -212,6 +221,11 @@ class MqttBridge(
             .put("payload_install", "install")
             .put("entity_category", "config")
         publish(c, "homeassistant/update/$nodeId/update/config", update.toString())
+
+        val topicSensor = common("notification_topic", tr(R.string.mqtt_notification_topic), "mdi:message-text-outline")
+            .put("state_topic", "$base/notification_topic/state")
+            .put("entity_category", "diagnostic")
+        publish(c, "homeassistant/sensor/$nodeId/notification_topic/config", topicSensor.toString())
 
         val screen = common("screen", tr(R.string.mqtt_screen), "mdi:television")
             .put("state_topic", "$base/screen/state")
