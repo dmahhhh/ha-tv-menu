@@ -44,7 +44,7 @@
     <string name="bell_hold">Halten …</string>
     <string name="bell_opening">Tür wird geöffnet …</string>
     <string name="unknown">unbekannt</string>
-    <string name="def_menu_hint">"OK öffnen / schalten · ◀ ▶ ändern · Zurück"</string>
+    <string name="def_menu_hint">OK öffnen / schalten · ◀ ▶ ändern · Zurück</string>
     <string name="def_bell_title">"🔔  Es klingelt"</string>
     <string name="def_bell_open">"🚪  Tür öffnen (OK halten)"</string>
     <string name="def_bell_opened">✓ Tür geöffnet</string>

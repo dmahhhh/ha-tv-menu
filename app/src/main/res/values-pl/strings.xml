@@ -44,7 +44,7 @@
     <string name="bell_hold">Przytrzymaj …</string>
     <string name="bell_opening">Otwieranie drzwi …</string>
     <string name="unknown">nieznany</string>
-    <string name="def_menu_hint">"OK otwórz / przełącz · ◀ ▶ zmień · Wstecz"</string>
+    <string name="def_menu_hint">OK otwórz / przełącz · ◀ ▶ zmień · Wstecz</string>
     <string name="def_bell_title">"🔔  Ktoś dzwoni do drzwi"</string>
     <string name="def_bell_open">"🚪  Otwórz drzwi (przytrzymaj OK)"</string>
     <string name="def_bell_opened">✓ Drzwi otwarte</string>

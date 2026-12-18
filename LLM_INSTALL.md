@@ -26,7 +26,7 @@ the phone setup page follows the phone's browser language. Quoted UI labels belo
    setup page instead.
 4. Optional: MQTT broker host/user/password (recommended – all settings become HA entities).
 5. Optional doorbell popup: doorbell entity (switch/binary_sensor/input_boolean that turns `on`),
-   lock entity (uses `lock.open`), Frigate base URL, go2rtc stream name.
+   lock entity (uses `lock.open`), Frigate base URL, camera name in Frigate.
 
 ## Step 1 – Enable ADB on the TV
 
@@ -120,7 +120,7 @@ Give the entities that should appear in the menu the HA **label `tv_menu`**
 | Key does nothing | `enabled_accessibility_services` contains the service? Key learned (setup screen step 4)? `adb shell input keyevent` does **not** reach accessibility services – test with the real remote. |
 | "Token missing" / "Not set up" | HA URL/token missing – use the phone setup page. |
 | MQTT "Login rejected" | Wrong MQTT user/password. |
-| Doorbell popup shows only stills | go2rtc stream name wrong or Frigate URL not reachable from the TV. |
+| Doorbell popup shows "MJPEG: …" instead of a picture | Camera name does not match Frigate, or Frigate URL not reachable from the TV. |
 | Menu empty | No entities carry the label `tv_menu` (or the label name was changed via MQTT). |
 | Update fails on Fire TV | Allow "Apps from unknown sources" for HA TV Menu (My Fire TV → Developer options). |
 

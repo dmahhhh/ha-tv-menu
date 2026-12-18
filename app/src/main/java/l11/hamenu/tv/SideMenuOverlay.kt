@@ -51,6 +51,7 @@ class SideMenuOverlay(private val ctx: Context, private val ha: HaConnection, pr
     private class Row(val view: View, val value: TextView, val dot: View, var entity: HaEntity) {
         var confirmed = entity
         var pending = false
+        var armed = false
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(
@@ -302,7 +303,12 @@ class SideMenuOverlay(private val ctx: Context, private val ha: HaConnection, pr
         if (!isOk && !isLeft && !isRight) return false
         // Open a camera on release so the same key cannot activate the popup's Close button.
         if (row.entity.kind == HaEntity.Kind.CAMERA) {
-            if (isOk && ev.action == KeyEvent.ACTION_UP && !row.entity.unavailable) onCamera(row.entity)
+            // The press must have started here: the release of the OK that opened the category lands on this row too.
+            if (isOk && ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) row.armed = true
+            if (isOk && ev.action == KeyEvent.ACTION_UP && row.armed) {
+                row.armed = false
+                if (!row.entity.unavailable) onCamera(row.entity)
+            }
             return true
         }
         // Act on DOWN (repeats allowed for dimming), swallow UP.

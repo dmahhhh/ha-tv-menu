@@ -7,8 +7,7 @@ is playing.
 
 - **Side menu:** A remote key (e.g. the "butterfly" / App Gallery key on Philips TVs) slides in a
   menu from the left: switch and dim lights, move covers, run scenes/scripts, check sensor values.
-- **Doorbell popup:** When someone rings, playback pauses, the door camera's live view (Frigate /
-  go2rtc) appears, and the door can be opened by holding OK (e.g. Nuki). Playback resumes when the
+- **Doorbell popup:** When someone rings, playback pauses, the door camera's live view (Frigate) appears, and the door can be opened by holding OK (e.g. Nuki). Playback resumes when the
   popup closes.
 - **Everything configurable from Home Assistant:** Via MQTT each TV shows up as a device in HA,
   with entities for doorbell, camera, texts, colors, opacity, trigger key and test buttons.
@@ -41,8 +40,7 @@ The app speaks English, German, French, Polish and Spanish, following the TV's s
 - Android TV / Google TV with Android 7.1 or newer, or a Fire TV (Fire OS 6/7/8)
 - Home Assistant on the same network
 - Optional but recommended: an MQTT broker (e.g. the Mosquitto add-on) with the MQTT integration
-- Optional for the doorbell popup: [Frigate](https://frigate.video) with a go2rtc stream of the
-  door camera
+- Optional for the doorbell popup: [Frigate](https://frigate.video) with the door camera
 
 ## Installation
 
@@ -137,6 +135,11 @@ In Home Assistant, give the entities that should appear in the menu the **label 
 
 Controls: ▲▼ select, OK toggle, ◀ ▶ dim/move, Back or the trigger key closes.
 
+## More menu features and notifications
+
+Favorites (label `tv_favorite`), climate and selection controls, camera previews, the entity editor
+and MQTT notifications are described in [docs/menu-extensions.md](docs/menu-extensions.md).
+
 ## Doorbell popup
 
 | Setting | Example | Meaning |
@@ -144,12 +147,11 @@ Controls: ▲▼ select, OK toggle, ◀ ▶ dim/move, Back or the trigger key cl
 | Doorbell entity | `binary_sensor.doorbell` | popup appears when it turns `on` |
 | Lock entity | `lock.front_door` | "Open door" calls `lock.open` (Nuki: unlatch) |
 | Frigate URL | `https://frigate.example.com` | base URL of the Frigate web UI |
-| Camera | `front` | name of the go2rtc stream |
+| Camera | `front` | camera name in Frigate |
 | Popup timeout | `60` s | closes automatically if nobody presses anything |
 | Hold to open | `2000` ms | how long OK must be held to open the door |
 
-The live view uses Frigate's go2rtc MSE stream; if that fails, the app shows regularly refreshed
-snapshots. Playback is only paused if something is playing, and resumes afterwards. No popup is
+The live view uses Frigate's MJPEG stream (5 fps, 360 px). Playback is only paused if something is playing, and resumes afterwards. No popup is
 shown while the screen is off.
 
 ## Settings in Home Assistant (MQTT)

@@ -9,7 +9,7 @@ Ein Home-Assistant-Menü für Android TV und Fire TV – per Tastendruck auf der
   bei Philips) lässt von links ein Menü hereingleiten. Darin: Lichter schalten und dimmen,
   Rollläden fahren, Szenen/Skripte starten, Sensorwerte ansehen.
 - **Klingel-Popup:** Klingelt es an der Tür, pausiert die Wiedergabe, das Live-Bild der
-  Türkamera (Frigate/go2rtc) erscheint, und die Tür lässt sich per gedrückt gehaltener OK-Taste
+  Türkamera (Frigate) erscheint, und die Tür lässt sich per gedrückt gehaltener OK-Taste
   öffnen (z. B. Nuki). Beim Schließen läuft die Wiedergabe weiter.
 - **Alles aus Home Assistant einstellbar:** Über MQTT erscheint jeder Fernseher als Gerät in HA –
   mit Entities für Klingel, Kamera, Texte, Farben, Deckkraft, Auslöser-Taste und Test-Buttons.
@@ -43,7 +43,7 @@ nach der Sprache des Handys.
 - Android TV / Google TV ab Android 7.1 oder ein Fire TV (Fire OS 6/7/8)
 - Home Assistant im selben Netz
 - Optional, aber empfohlen: MQTT-Broker (z. B. Mosquitto-Add-on) mit MQTT-Integration in HA
-- Optional für das Klingel-Popup: [Frigate](https://frigate.video) mit go2rtc-Stream der Türkamera
+- Optional für das Klingel-Popup: [Frigate](https://frigate.video) mit der Türkamera
 
 ## Installation
 
@@ -140,6 +140,11 @@ In Home Assistant den Entities, die im Menü erscheinen sollen, das **Label `tv_
 
 Bedienung: ▲▼ auswählen, OK schalten, ◀ ▶ dimmen/fahren, Zurück oder Auslöser-Taste schließt.
 
+## Weitere Menüfunktionen und Benachrichtigungen
+
+Favoriten (Label `tv_favorite`), Thermostate und Auswahllisten, Kameravorschau, der Entity-Editor
+und MQTT-Benachrichtigungen stehen in [docs/menu-extensions.md](docs/menu-extensions.md) (Englisch).
+
 ## Klingel-Popup
 
 | Einstellung | Beispiel | Bedeutung |
@@ -147,12 +152,11 @@ Bedienung: ▲▼ auswählen, OK schalten, ◀ ▶ dimmen/fahren, Zurück oder A
 | Klingel-Entity | `binary_sensor.tuerklingel` | Popup erscheint, wenn sie auf `on` springt |
 | Schloss-Entity | `lock.haustuer` | „Tür öffnen“ ruft `lock.open` auf (Nuki: Falle ziehen) |
 | Frigate-URL | `https://frigate.example.com` | Basis-URL der Frigate-Oberfläche |
-| Kamera | `vorne` | Name des go2rtc-Streams |
+| Kamera | `vorne` | Name der Kamera in Frigate |
 | Popup-Timeout | `60` s | schließt automatisch, wenn niemand etwas drückt |
 | Halten zum Öffnen | `2000` ms | so lange muss OK gehalten werden, damit die Tür aufgeht |
 
-Das Livebild kommt per go2rtc-MSE-Stream aus Frigate. Wenn das nicht klappt, zeigt die App
-regelmäßig aktualisierte Standbilder. Die Wiedergabe wird nur pausiert, wenn gerade etwas läuft,
+Das Livebild kommt als MJPEG-Stream aus Frigate (5 Bilder/s, 360 px). Die Wiedergabe wird nur pausiert, wenn gerade etwas läuft,
 und nach dem Schließen fortgesetzt. Bei ausgeschaltetem Bildschirm erscheint kein Popup.
 
 ## Einstellungen in Home Assistant (MQTT)

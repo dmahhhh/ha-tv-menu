@@ -44,7 +44,7 @@
     <string name="bell_hold">Maintenir …</string>
     <string name="bell_opening">Ouverture de la porte …</string>
     <string name="unknown">inconnue</string>
-    <string name="def_menu_hint">"OK ouvrir / basculer · ◀ ▶ ajuster · Retour"</string>
+    <string name="def_menu_hint">OK ouvrir / basculer · ◀ ▶ ajuster · Retour</string>
     <string name="def_bell_title">"🔔  On sonne à la porte"</string>
     <string name="def_bell_open">"🚪  Ouvrir la porte (maintenir OK)"</string>
     <string name="def_bell_opened">✓ Porte ouverte</string>
