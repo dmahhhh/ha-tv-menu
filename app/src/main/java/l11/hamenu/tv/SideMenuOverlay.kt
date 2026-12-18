@@ -78,7 +78,7 @@ class SideMenuOverlay(private val ctx: Context, private val ha: HaConnection, pr
         ha.addStatusListener(statusListener)
         sub = ha.subscribe(JSONObject()
             .put("type", "render_template")
-            .put("template", HaEntity.ENTITY_TEMPLATE.replace("'__LABEL__'", JSONObject.quote(cfg.haLabel)))
+            .put("template", HaEntity.template(cfg.haLabel, cfg.favoriteLabel))
             .put("report_errors", true)) { ev ->
             when {
                 ev.has("error") -> setStatus(tr(R.string.menu_error, ev.optString("error")))

@@ -29,6 +29,8 @@ class Settings(ctx: Context, private val boot: Config) {
     }
 
     companion object {
+        const val DEFAULT_FAVORITE_LABEL = "tv_favorite"
+
         val FIELDS = listOf(
             Field("notifications_enabled", Type.SWITCH, R.string.f_notifications_enabled, "mdi:message-badge", def = "ON"),
             Field("doorbell_enabled", Type.SWITCH, R.string.f_doorbell_enabled, "mdi:doorbell-video"),
@@ -39,6 +41,7 @@ class Settings(ctx: Context, private val boot: Config) {
             Field("timeout_sec", Type.NUMBER, R.string.f_timeout_sec, "mdi:timer-outline", 5, 600, 5, "s"),
             Field("hold_ms", Type.NUMBER, R.string.f_hold_ms, "mdi:gesture-tap-hold", 0, 10_000, 250, "ms"),
             Field("ha_label", Type.TEXT, R.string.f_ha_label, "mdi:label"),
+            Field("favorite_label", Type.TEXT, R.string.f_favorite_label, "mdi:star", def = DEFAULT_FAVORITE_LABEL),
             Field("trigger_key", Type.NUMBER, R.string.f_trigger_key, "mdi:remote", 0, 9999, 1,
                 def = (if (IS_PHILIPS) PHILIPS_APP_GALLERY else 0).toString()),
             Field("trigger_long", Type.SWITCH, R.string.f_trigger_long, "mdi:gesture-tap-hold", def = "OFF"),
@@ -122,6 +125,7 @@ class Settings(ctx: Context, private val boot: Config) {
     val timeoutSec get() = raw("timeout_sec").toIntOrNull() ?: boot.timeoutSec
     val holdMs get() = raw("hold_ms").toIntOrNull() ?: boot.holdMs
     val haLabel get() = raw("ha_label").ifEmpty { "tv_menu" }
+    val favoriteLabel get() = raw("favorite_label").ifEmpty { DEFAULT_FAVORITE_LABEL }
 
     /** 0 = no trigger key configured. */
     val triggerKey get() = raw("trigger_key").toIntOrNull() ?: 0

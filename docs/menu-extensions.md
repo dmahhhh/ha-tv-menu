@@ -2,6 +2,10 @@
 
 Label entities with `tv_menu` (or the configured menu label) to include them in the TV menu. Add `tv_favorite` to selected entities to pin them. The home page groups entities by type. The QR-code setup page links to an entity editor where you can change the display name, icon, favorite order and favorite count (default 3, 1–20). Edits are local to the TV.
 
+The editor also decides what the menu shows: tick entities for the menu, mark favorites with the star, and the app sets or removes the labels in Home Assistant when you save. Other labels of an entity are left alone. This needs a token of an administrator; entities without a unique ID cannot be labelled.
+
+Menu label and favorites label are chosen per TV, in the editor (existing or new label) or with the MQTT entities "Menu label" and "Favorites label". TVs with the same label share their selection; with several TVs, give each one its own labels (e.g. `tv_menu_bedroom`, `tv_favorite_bedroom`).
+
 - Select/input_select: left/right cycles options, OK opens the option picker.
 - Climate: left/right adjusts the supported target, OK opens the HVAC mode picker.
 - Number/input_number: left/right adjusts by the configured step.

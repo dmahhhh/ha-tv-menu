@@ -151,10 +151,15 @@ data class HaEntity(
     }
 
     companion object {
+        /** Template listing everything labelled [menuLabel]; [favoriteLabel] marks the favorites. */
+        fun template(menuLabel: String, favoriteLabel: String): String = ENTITY_TEMPLATE
+            .replace("'__LABEL__'", JSONObject.quote(menuLabel))
+            .replace("'__FAVORITE_LABEL__'", JSONObject.quote(favoriteLabel))
+
         /** Renders all labelled entities as a JSON list. */
-        const val ENTITY_TEMPLATE = """
+        private const val ENTITY_TEMPLATE = """
 {%- set ns = namespace(items=[]) -%}
-{%- set favorites = label_entities('tv_favorite') -%}
+{%- set favorites = label_entities('__FAVORITE_LABEL__') -%}
 {%- for e in label_entities('__LABEL__') -%}
   {%- set s = states[e] -%}
   {%- if s is not none -%}

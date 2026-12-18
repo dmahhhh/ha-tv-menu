@@ -140,9 +140,14 @@ In Home Assistant den Entities, die im Menü erscheinen sollen, das **Label `tv_
 
 Bedienung: ▲▼ auswählen, OK schalten, ◀ ▶ dimmen/fahren, Zurück oder Auslöser-Taste schließt.
 
+Am einfachsten geht das auf der Handy-Seite: **Entitäten & Favoriten auswählen** zeigt alle Entities.
+Anhaken, was dieser Fernseher zeigen soll, Favoriten mit dem Stern markieren – die App setzt die Labels
+in Home Assistant (dafür muss das Token einem Administrator gehören). Bei mehreren Fernsehern dort für
+jeden ein eigenes Label wählen oder anlegen.
+
 ## Weitere Menüfunktionen und Benachrichtigungen
 
-Favoriten (Label `tv_favorite`), Thermostate und Auswahllisten, Kameravorschau, der Entity-Editor
+Favoriten (Label `tv_favorite`, pro TV einstellbar), Thermostate und Auswahllisten, Kameravorschau, der Entity-Editor
 und MQTT-Benachrichtigungen stehen in [docs/menu-extensions.md](docs/menu-extensions.md) (Englisch).
 
 ## Klingel-Popup

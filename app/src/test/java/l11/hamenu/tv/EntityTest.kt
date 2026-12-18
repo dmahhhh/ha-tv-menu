@@ -4,6 +4,13 @@ import org.junit.Test
 import l11.hamenu.tv.HaEntity
 import org.json.JSONArray
 class EntityTest {
+    @Test fun templateUsesBothLabels() {
+        val t = HaEntity.template("tv_menu", "fav \"x\" ') }}")
+        check("label_entities(\"tv_menu\")" in t)
+        check("label_entities(\"fav \\\"x\\\" ') }}\")" in t)
+        check("LABEL__" !in t)
+    }
+
     @Test fun checks() {
     val arr = JSONArray("""[
       {"id":"select.scene","state":"a","options":["a","b","c"]},

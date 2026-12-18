@@ -88,9 +88,7 @@ class SetupServer(
             method == "GET" && sub == "/" -> Triple(200, "text/html; charset=utf-8", page(res))
             method == "GET" && sub == "/status" -> Triple(200, "application/json", status(res).toString())
             method == "GET" && sub == "/entities" -> entities(res)
-            method == "GET" && sub == "/editor" -> Triple(200, "text/html; charset=utf-8",
-                ctx.assets.open("editor.html").bufferedReader().use { it.readText() }
-                    .replace("{{LANG}}", res.resources.configuration.locales[0].language))
+            method == "GET" && sub == "/editor" -> Triple(200, "text/html; charset=utf-8", editorPage(res))
             method == "GET" && sub == "/editor/entities" -> editorEntities(res)
             method == "POST" && sub == "/editor/save" -> editorSave(res, String(body, Charsets.UTF_8))
             method == "POST" && sub == "/save" -> save(res, String(body, Charsets.UTF_8))
@@ -186,31 +184,108 @@ class SetupServer(
             JSONObject().put("ok", true).put("bell", bell).put("lock", lock).put("camera", cam).toString())
     }
 
+    /** All entities with their HA labels, for choosing what appears in the menu. */
     private fun editorEntities(res: Context): Triple<Int, String, String> {
         val cfg = Config.load(ctx)
         if (cfg.haUrl.isBlank() || cfg.haToken.isBlank()) return err(409, res.getString(R.string.web_ha_not_setup))
-        val entities = runCatching {
-            val template = HaEntity.ENTITY_TEMPLATE.replace("'__LABEL__'", JSONObject.quote(settings().haLabel))
+        return runCatching {
             val req = okhttp3.Request.Builder().url(cfg.haUrl.trimEnd('/') + "/api/template")
                 .header("Authorization", "Bearer ${cfg.haToken}")
-                .post(JSONObject().put("template", template).toString().toRequestBody("application/json".toMediaType())).build()
-            okhttp3.OkHttpClient().newCall(req).execute().use { r ->
+                .post(JSONObject().put("template", HaLabels.NAMES_TEMPLATE).toString().toRequestBody("application/json".toMediaType())).build()
+            val names = okhttp3.OkHttpClient().newCall(req).execute().use { r ->
                 if (!r.isSuccessful) error("HTTP ${r.code}")
-                HaEntity.parseList(r.body!!.string())
+                org.json.JSONArray(r.body!!.string())
             }
-        }.getOrElse { return err(502, res.getString(R.string.web_ha_unreachable)) }
-        val data = customizations.snapshot()
-        val rows = org.json.JSONArray()
-        for (e in entities) rows.put(JSONObject().put("id", e.id).put("name", e.name).put("area", e.area)
-            .put("favorite", e.favorite).put("custom", EntityCustomization.forId(data, e.id).json()))
-        return Triple(200, "application/json", JSONObject().put("ok", true).put("entities", rows).put("favoriteLimit", customizations.favoriteLimit()).toString())
+            HaLabels(cfg.haUrl, cfg.haToken).use { ha ->
+                val labels = ha.labels()
+                val registry = ha.registry()
+                val menu = settings().haLabel.let { HaLabels.find(labels, it)?.id ?: it }
+                val favorite = settings().favoriteLabel.let { HaLabels.find(labels, it)?.id ?: it }
+                val custom = customizations.snapshot()
+                val rows = org.json.JSONArray()
+                for (i in 0 until names.length()) {
+                    val (id, name, area) = names.getJSONArray(i).let { Triple(it.getString(0), it.getString(1), it.getString(2)) }
+                    val entry = registry[id]
+                    val own = HaLabels.strings(entry?.optJSONArray("lb"))
+                    if (entry?.optBoolean("hb") == true && menu !in own && favorite !in own) continue // hidden in HA
+                    rows.put(JSONObject().put("id", id).put("name", name).put("area", area)
+                        .put("labels", org.json.JSONArray(own.toList())).put("registered", entry != null)
+                        .put("minor", entry?.has("ec") == true)
+                        .apply { if (custom.has(id)) put("custom", EntityCustomization.forId(custom, id).json()) })
+                }
+                val list = org.json.JSONArray().apply { labels.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) } }
+                Triple(200, "application/json", JSONObject().put("ok", true).put("isAdmin", ha.isAdmin()).put("labels", list)
+                    .put("menuLabel", menu).put("favoriteLabel", favorite).put("entities", rows)
+                    .put("favoriteLimit", customizations.favoriteLimit()).toString())
+            }
+        }.getOrElse { Log.w(TAG, "editor: loading failed", it); err(502, res.getString(R.string.web_ha_unreachable)) }
     }
 
+    private class EditorChanges(json: JSONObject) {
+        val changes: JSONObject = json.getJSONObject("changes")
+        val limit = json.getInt("favoriteLimit")
+        val menuLabel = label(json, "menuLabel")
+        val favoriteLabel = label(json, "favoriteLabel")
+        val menu = ticks(json.getJSONObject("menu"))
+        val favorites = ticks(json.getJSONObject("favorites"))
+
+        init { EntityCustomization.merged(JSONObject(), changes); require(limit in 1..20) }
+
+        private fun label(json: JSONObject, key: String) = json.getString(key).trim()
+            .also { l -> require(l.length in 1..255 && l.none { it.isISOControl() }) }
+        private fun ticks(o: JSONObject): Map<String, Boolean> = o.keys().asSequence().toList()
+            .onEach { require(Settings.isEntityId(it) && it.isNotEmpty()) }.associateWith { o.getBoolean(it) }
+    }
+
+    /** Labels in HA first: if that fails nothing changes on the TV, and saving again simply continues. */
     private fun editorSave(res: Context, body: String): Triple<Int, String, String> {
-        val saved = runCatching { val json = JSONObject(body); customizations.save(json.getJSONObject("changes"), json.getInt("favoriteLimit")) }
-            .getOrElse { return err(400, res.getString(R.string.web_bad_request)) }
+        val c = runCatching { EditorChanges(JSONObject(body)) }.getOrElse { return err(400, res.getString(R.string.web_bad_request)) }
+        val cfg = Config.load(ctx)
+        val (menu, favorite) = runCatching {
+            HaLabels(cfg.haUrl, cfg.haToken).use { ha ->
+                val labels = ha.labels()
+                fun resolve(wanted: String, current: String, ticks: Map<String, Boolean>): String =
+                    HaLabels.find(labels, wanted)?.id
+                        ?: if (wanted != current || ticks.containsValue(true)) ha.create(wanted).id else wanted
+                fun known(l: String) = HaLabels.find(labels, l)?.id ?: l
+                if (known(c.menuLabel).equals(known(c.favoriteLabel), ignoreCase = true)) return err(400, res.getString(R.string.ed_same))
+                val m = resolve(c.menuLabel, settings().haLabel, c.menu)
+                val f = resolve(c.favoriteLabel, settings().favoriteLabel, c.favorites)
+                for (id in c.menu.keys + c.favorites.keys) {
+                    val wanted = mutableMapOf<String, Boolean>()
+                    c.menu[id]?.let { wanted[m] = it }
+                    c.favorites[id]?.let { wanted[f] = it }
+                    ha.update(id, wanted)
+                }
+                m to f
+            }
+        }.getOrElse {
+            Log.w(TAG, "editor: labelling failed", it)
+            return when {
+                it is HaCommandException && it.code == "unauthorized" -> err(403, res.getString(R.string.ed_no_admin))
+                it is HaCommandException -> err(502, res.getString(R.string.web_label_failed, it.message))
+                else -> err(502, res.getString(R.string.web_ha_unreachable))
+            }
+        }
+        val saved = runCatching {
+            // Settings listeners expect the main thread; wait so a following reload sees the new labels.
+            val task = java.util.concurrent.FutureTask {
+                if (menu != settings().haLabel) settings().set("ha_label", menu)
+                if (favorite != settings().favoriteLabel) settings().set("favorite_label", favorite)
+            }
+            main.post(task)
+            task.get(3, java.util.concurrent.TimeUnit.SECONDS)
+            customizations.save(c.changes, c.limit)
+        }.getOrDefault(false)
         if (!saved) return err(500, res.getString(R.string.web_bad_request))
         return Triple(200, "application/json", """{"ok":true}""")
+    }
+
+    private fun editorPage(res: Context): String {
+        val js = JSONObject().apply { for ((key, id) in EDITOR_TEXTS) put(key, res.getString(id)) }
+        return ctx.assets.open("editor.html").bufferedReader().use { it.readText() }
+            .replace("{{LANG}}", res.resources.configuration.locales[0].language)
+            .replace("{{T_JSON}}", js.toString().replace("</", "<\\/"))
     }
 
     private fun err(code: Int, msg: String) =
@@ -294,7 +369,25 @@ class SetupServer(
             "bell_entity_note" to R.string.web_bell_entity_note, "lock" to R.string.web_lock,
             "lock_note" to R.string.web_lock_note, "camera" to R.string.web_camera,
             "frigate" to R.string.web_frigate,
-            "sugg_loading" to R.string.web_sugg_loading, "save" to R.string.web_save,
+            "sugg_loading" to R.string.web_sugg_loading, "save" to R.string.web_save, "edit_entities" to R.string.web_edit_entities,
+        )
+        /** texts of editor.html */
+        private val EDITOR_TEXTS = listOf(
+            "back" to R.string.ed_back, "title" to R.string.ed_title, "lead" to R.string.ed_lead,
+            "no_admin" to R.string.ed_no_admin, "menu_label" to R.string.ed_menu_label, "fav_label" to R.string.ed_fav_label,
+            "label_hint" to R.string.ed_label_hint, "new_label" to R.string.ed_new_label, "new_name" to R.string.ed_new_name,
+            "not_yet" to R.string.ed_not_yet, "name_missing" to R.string.ed_name_missing, "exists" to R.string.ed_exists,
+            "same" to R.string.ed_same, "limit" to R.string.ed_limit, "search" to R.string.ed_search, "view" to R.string.ed_view,
+            "in_menu" to R.string.ed_in_menu, "all" to R.string.ed_all, "favorites" to R.string.cat_favorites,
+            "cat_lights" to R.string.cat_lights, "cat_climate" to R.string.cat_climate, "cat_switches" to R.string.cat_switches,
+            "cat_covers" to R.string.cat_covers, "cat_scenes" to R.string.cat_scenes, "cat_cameras" to R.string.cat_cameras,
+            "cat_other" to R.string.cat_other, "favorite" to R.string.ed_favorite, "customize" to R.string.ed_customize,
+            "no_registry" to R.string.ed_no_registry, "alias" to R.string.ed_alias, "icon" to R.string.ed_icon,
+            "icons" to R.string.ed_icons, "rank" to R.string.ed_rank, "auto" to R.string.ed_auto,
+            "camera" to R.string.ed_camera, "camera_hint" to R.string.ed_camera_hint, "more" to R.string.ed_more,
+            "empty" to R.string.ed_empty, "none_selected" to R.string.ed_none_selected, "loading" to R.string.ed_loading,
+            "unsaved" to R.string.ed_unsaved, "saved" to R.string.ed_saved, "save" to R.string.web_save,
+            "saving" to R.string.js_saving, "error" to R.string.js_error, "tv_unreachable" to R.string.js_tv_unreachable,
         )
         /** texts used by the page's script (window.T) */
         private val JS_TEXTS = listOf(

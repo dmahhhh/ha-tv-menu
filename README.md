@@ -135,9 +135,13 @@ In Home Assistant, give the entities that should appear in the menu the **label 
 
 Controls: ▲▼ select, OK toggle, ◀ ▶ dim/move, Back or the trigger key closes.
 
+The easiest way is the phone page: **Choose entities & favorites** lists all entities. Tick what this TV
+should show, mark favorites with the star, and the app sets the labels in Home Assistant (needs an
+administrator's token). With several TVs, choose or create a separate label for each one there.
+
 ## More menu features and notifications
 
-Favorites (label `tv_favorite`), climate and selection controls, camera previews, the entity editor
+Favorites (label `tv_favorite`, adjustable per TV), climate and selection controls, camera previews, the entity editor
 and MQTT notifications are described in [docs/menu-extensions.md](docs/menu-extensions.md).
 
 ## Doorbell popup

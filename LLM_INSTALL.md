@@ -121,7 +121,7 @@ Give the entities that should appear in the menu the HA **label `tv_menu`**
 | "Token missing" / "Not set up" | HA URL/token missing – use the phone setup page. |
 | MQTT "Login rejected" | Wrong MQTT user/password. |
 | Doorbell popup shows "MJPEG: …" instead of a picture | Camera name does not match Frigate, or Frigate URL not reachable from the TV. |
-| Menu empty | No entities carry the label `tv_menu` (or the label name was changed via MQTT). |
+| Menu empty | No entities carry the label `tv_menu` (or another label is set for this TV; check "Choose entities & favorites" on the phone page). |
 | Update fails on Fire TV | Allow "Apps from unknown sources" for HA TV Menu (My Fire TV → Developer options). |
 
 ## Safety notes for agents
