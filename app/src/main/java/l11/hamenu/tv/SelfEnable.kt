@@ -36,7 +36,7 @@ object SelfEnable {
 
     /** Enables the service if the permission was granted via ADB. Returns true if it changed something. */
     fun heal(ctx: Context): Boolean {
-        if (!canWriteSecure(ctx) || isEnabled(ctx)) return false
+        if (RuntimeMode.compatibility(ctx) || !canWriteSecure(ctx) || isEnabled(ctx)) return false
         return runCatching {
             val cr = ctx.contentResolver
             AndroidSettings.Secure.putString(cr, AndroidSettings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
@@ -51,6 +51,6 @@ object SelfEnable {
 /** Re-enables the service after reboot or app update (only if the permission was granted). */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        SelfEnable.heal(ctx)
+        if (RuntimeMode.compatibility(ctx)) CompatibilityService.ensureStarted(ctx) else SelfEnable.heal(ctx)
     }
 }

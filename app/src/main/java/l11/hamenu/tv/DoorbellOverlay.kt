@@ -30,7 +30,7 @@ import android.widget.TextView
  * Doorbell popup: pauses playback, shows the Frigate live view and offers
  * "hold to open" for the door lock. Closes on Back, "Schließen" or after a timeout.
  */
-class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, private val cfg: Settings) {
+class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, private val cfg: Settings, private val windowType: Int = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
 
     private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val audio = ctx.getSystemService(AudioManager::class.java)
@@ -86,12 +86,16 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
         val view = buildView()
         val params = WindowManager.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            windowType,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT
         )
-        wm.addView(view, params)
+        try { wm.addView(view, params) } catch (e: Exception) {
+            mjpeg?.stop(); mjpeg = null; preview = null
+            resumeMedia()
+            throw e
+        }
         root = view
         mjpeg?.start()
         (openBtn ?: closeBtn)?.let { btn -> btn.post { btn.requestFocus() } }
@@ -284,6 +288,10 @@ class DoorbellOverlay(private val ctx: Context, private val ha: HaConnection, pr
         // full-screen scrim; any key press restarts the timeout
         return object : FrameLayout(ctx) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                if (windowType != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY && event.keyCode == KeyEvent.KEYCODE_BACK) {
+                    if (event.action == KeyEvent.ACTION_UP) hide()
+                    return true
+                }
                 if (event.action == KeyEvent.ACTION_DOWN && !busy) resetTimeout()
                 return super.dispatchKeyEvent(event)
             }

@@ -29,7 +29,7 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 
 /** Non-focusable transient notification: doesn't interrupt remote navigation or playback by default. */
-class NotificationOverlay(private val ctx: Context) {
+class NotificationOverlay(private val ctx: Context, private val windowType: Int = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
     private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val audio = ctx.getSystemService(AudioManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -68,7 +68,7 @@ class NotificationOverlay(private val ctx: Context) {
         card.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4)).apply { topMargin = dp(14) })
         val screenW = ctx.resources.displayMetrics.widthPixels
         val params = WindowManager.LayoutParams(minOf(dp(390), screenW - dp(48)).coerceAtLeast(dp(160)),
-            ViewGroup.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            ViewGroup.LayoutParams.WRAP_CONTENT, windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT).apply {
             gravity = when (request.position) {

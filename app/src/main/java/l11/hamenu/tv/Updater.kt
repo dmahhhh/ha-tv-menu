@@ -68,6 +68,7 @@ object Updater {
 
     /** Blocking. */
     fun check(): Release? = runCatching {
+        if (BuildConfig.DEBUG) return null
         val req = Request.Builder().url("https://api.github.com/repos/$REPO/releases/latest")
             .header("Accept", "application/vnd.github+json").build()
         http.newCall(req).execute().use { resp ->
@@ -91,6 +92,7 @@ object Updater {
 
     /** Downloads the latest APK and opens the system install dialog. */
     fun install(ctx: Context) {
+        if (BuildConfig.DEBUG) return
         if (busy) return
         val app = ctx.applicationContext
         Thread {

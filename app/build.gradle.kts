@@ -25,7 +25,7 @@ android {
         minSdk = 25
         targetSdk = 34
         // CI passes -PappVersion=<tag without v>; versionCode is derived (1.2.3 → 10203)
-        val appVersion = (project.findProperty("appVersion") as String?) ?: "0.9.0"
+        val appVersion = (project.findProperty("appVersion") as String?) ?: "0.11.0"
         versionName = appVersion
         versionCode = appVersion.split('.').map { it.toIntOrNull() ?: 0 }.let { p ->
             p.getOrElse(0) { 0 } * 10000 + p.getOrElse(1) { 0 } * 100 + p.getOrElse(2) { 0 }
@@ -57,6 +57,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix = ".compat"
+            versionNameSuffix = "-compat-test"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

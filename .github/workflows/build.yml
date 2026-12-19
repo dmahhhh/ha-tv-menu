@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, test/fire-os6-compat]
   pull_request:
 
 jobs:

@@ -41,11 +41,14 @@ class SetupActivity : Activity() {
     private lateinit var learnBtn: TextView
     private lateinit var modeBtn: TextView
     private lateinit var a11yBtn: TextView
+    private lateinit var runtimeBtn: TextView
+    private lateinit var overlayBtn: TextView
+    private fun words(de: String, en: String) = if (resources.configuration.locales[0].language == "de") de else en
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val grantPoll = object : Runnable {
         // Fire TV: notice the permission granted from the PC and switch the service on right away
         override fun run() {
-            if (SelfEnable.heal(this@SetupActivity)) refresh()
+            if (!RuntimeMode.compatibility(this@SetupActivity) && SelfEnable.heal(this@SetupActivity)) refresh()
             if (!AppState.serviceRunning) handler.postDelayed(this, 3000)
         }
     }
@@ -69,7 +72,7 @@ class SetupActivity : Activity() {
             discoveredUrl = { discovery.found },
             settings = { settings() },
             onSaved = {
-                KeyInterceptService.instance?.reload()
+                TvRuntime.instance?.reload()
                 refresh()
             })
         setContentView(buildUi())
@@ -81,7 +84,7 @@ class SetupActivity : Activity() {
         runCatching { server.start() }
         AppState.addListener(stateListener)
         Updater.addListener(updateListener)
-        Updater.checkAsync()
+        if (!BuildConfig.DEBUG) Updater.checkAsync()
         updateQr()
         refresh()
         refreshUpdate()
@@ -106,7 +109,8 @@ class SetupActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        refresh() // returning from the accessibility settings
+        RuntimeMode.sync(this)
+        refresh() // returning from system settings
         handler.removeCallbacks(grantPoll)
         handler.post(grantPoll)
     }
@@ -114,7 +118,7 @@ class SetupActivity : Activity() {
     // ---------------------------------------------------------------- state → UI
 
     private fun settings(): Settings =
-        KeyInterceptService.instance?.currentSettings() ?: Settings(this, Config.load(this))
+        TvRuntime.instance?.currentSettings() ?: Settings(this, Config.load(this))
 
     private fun refresh() {
         val cfg = Config.load(this)
@@ -134,6 +138,9 @@ class SetupActivity : Activity() {
             else -> mqttRow.set(false, AppState.mqttStatus!!)
         }
         refreshService(running)
+        val compat = RuntimeMode.compatibility(this)
+        learnBtn.isEnabled = !compat
+        modeBtn.isEnabled = !compat
 
         val s = settings()
         if (KeyLearning.pending == null) {
@@ -151,7 +158,7 @@ class SetupActivity : Activity() {
                 s.camera.takeIf { it.isNotBlank() }?.let { getString(R.string.bell_camera, it) })
             bellRow.set(true, parts.joinToString(" · ") + if (s.doorbellEnabled) "" else " " + getString(R.string.bell_disabled))
         }
-        testRow.visibility = if (running) View.VISIBLE else View.GONE
+        testRow.visibility = if (running && (!compat || AndroidSettings.canDrawOverlays(this))) View.VISIBLE else View.GONE
     }
 
     private fun refreshUpdate() {
@@ -165,13 +172,18 @@ class SetupActivity : Activity() {
     }
 
     private fun refreshService(running: Boolean) {
+        val compat = RuntimeMode.compatibility(this)
+        runtimeBtn.text = if (compat) words("Betriebsmodus: Kompatibel", "Mode: Compatibility") else words("Betriebsmodus: Standard", "Mode: Standard")
+        overlayBtn.visibility = if (compat && !AndroidSettings.canDrawOverlays(this)) View.VISIBLE else View.GONE
         when {
+            compat && running -> serviceRow.set(true, words("HA/MQTT-Hintergrunddienst aktiv · keine globale Tastenerkennung", "HA/MQTT background service active · no global key capture"))
+            compat -> serviceRow.set(null, words("Hintergrunddienst startet…", "Starting background service…"))
             running -> serviceRow.set(true, getString(R.string.svc_active))
             isFireTv -> serviceRow.set(null, getString(R.string.svc_firetv,
                 localIp() ?: getString(R.string.svc_firetv_ip), SelfEnable.grantCommand(this)))
             else -> serviceRow.set(null, getString(R.string.svc_android))
         }
-        a11yBtn.visibility = if (running || isFireTv) View.GONE else View.VISIBLE
+        a11yBtn.visibility = if (compat || running || isFireTv) View.GONE else View.VISIBLE
     }
 
     private fun updateQr() {
@@ -189,7 +201,7 @@ class SetupActivity : Activity() {
         keyRow.set(null, getString(R.string.key_press_now))
         KeyLearning.pending = { code ->
             settings().set("trigger_key", code.toString())
-            KeyInterceptService.instance?.reload()
+            TvRuntime.instance?.reload()
             refresh()
         }
     }
@@ -202,7 +214,7 @@ class SetupActivity : Activity() {
     private fun toggleMode() {
         val s = settings()
         s.set("trigger_long", if (s.triggerLong) "OFF" else "ON")
-        KeyInterceptService.instance?.reload()
+        TvRuntime.instance?.reload()
         refresh()
     }
 
@@ -244,6 +256,19 @@ class SetupActivity : Activity() {
         serviceRow = stepRow(getString(R.string.step_service)).also { left.addView(it.view) }
         a11yBtn = button(getString(R.string.btn_open_a11y)) { openAccessibilitySettings() }
         left.addView(a11yBtn, buttonParams(start = dp(40)))
+        runtimeBtn = button("") {
+            cancelLearning()
+            RuntimeMode.set(this, !RuntimeMode.compatibility(this))
+            refresh()
+        }
+        left.addView(runtimeBtn, buttonParams(start = dp(40)))
+        overlayBtn = button(words("Overlay-Berechtigung", "Overlay permission")) {
+            val intent = Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName"))
+            runCatching { startActivity(intent) }.onFailure {
+                android.widget.Toast.makeText(this, words("Overlay-Einstellungen nicht verfügbar", "Overlay settings unavailable"), android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+        left.addView(overlayBtn, buttonParams(start = dp(40)))
 
         keyRow = stepRow(getString(R.string.step_key)).also { left.addView(it.view) }
         val keyButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -261,8 +286,8 @@ class SetupActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(18), 0, 0)
         }
-        tests.addView(button(getString(R.string.btn_test_menu)) { KeyInterceptService.instance?.toggleMenu() }, buttonParams())
-        tests.addView(button(getString(R.string.btn_test_bell)) { KeyInterceptService.instance?.ring() }, buttonParams(start = dp(12)))
+        tests.addView(button(getString(R.string.btn_test_menu)) { TvRuntime.instance?.toggleMenu() }, buttonParams())
+        tests.addView(button(getString(R.string.btn_test_bell)) { TvRuntime.instance?.ring() }, buttonParams(start = dp(12)))
         testRow = tests
         left.addView(tests)
 

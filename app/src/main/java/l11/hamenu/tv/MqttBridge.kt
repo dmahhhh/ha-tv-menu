@@ -40,7 +40,7 @@ class MqttBridge(
     )
 
     @SuppressLint("HardwareIds")
-    private val nodeId = "hamenu_" + (Secure.getString(ctx.contentResolver, Secure.ANDROID_ID) ?: "tv").take(8)
+    private val nodeId = (if (BuildConfig.DEBUG) "hamenu_compat_test_" else "hamenu_") + (Secure.getString(ctx.contentResolver, Secure.ANDROID_ID) ?: "tv").take(8)
     private val deviceName = Global.getString(ctx.contentResolver, "device_name")?.takeIf { it.isNotBlank() }
         ?: Build.MODEL.replace('_', ' ')
     private val base = "hamenu/$nodeId"
@@ -173,7 +173,7 @@ class MqttBridge(
 
     private fun device() = JSONObject()
         .put("identifiers", JSONArray().put(nodeId))
-        .put("name", tr(R.string.mqtt_device, deviceName))
+        .put("name", tr(R.string.mqtt_device, deviceName) + if (BuildConfig.DEBUG) " (compat test)" else "")
         .put("manufacturer", "HA TV Menu")
         .put("model", Build.MODEL.replace('_', ' '))
         .put("sw_version", BuildConfig.VERSION_NAME)

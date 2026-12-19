@@ -19,7 +19,7 @@ import android.widget.TextView
 import org.json.JSONObject
 
 /** Left-hand slide-in panel (Ambilight-menu style), drawn as an accessibility overlay. */
-class SideMenuOverlay(private val ctx: Context, private val ha: HaConnection, private val cfg: Settings, private val onCamera: (HaEntity) -> Unit = {}) {
+class SideMenuOverlay(private val ctx: Context, private val ha: HaConnection, private val cfg: Settings, private val windowType: Int = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, private val onCamera: (HaEntity) -> Unit = {}) {
 
     private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val panelWidth = dp(420)
@@ -64,7 +64,7 @@ class SideMenuOverlay(private val ctx: Context, private val ha: HaConnection, pr
         val panel = buildPanel()
         val params = WindowManager.LayoutParams(
             panelWidth, ViewGroup.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            windowType,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply { gravity = Gravity.START or Gravity.TOP }
@@ -138,7 +138,15 @@ class SideMenuOverlay(private val ctx: Context, private val ha: HaConnection, pr
         hintView = text("", 12f, Color.argb(130, 255, 255, 255)).apply { setPadding(dp(4), dp(12), 0, 0) }
         content.addView(hintView)
 
-        return FrameLayout(ctx).apply {
+        return object : FrameLayout(ctx) {
+            override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                if (windowType != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY && event.keyCode == KeyEvent.KEYCODE_BACK) {
+                    if (event.action == KeyEvent.ACTION_UP) this@SideMenuOverlay.back()
+                    return true
+                }
+                return super.dispatchKeyEvent(event)
+            }
+        }.apply {
             panelView = this
             addView(content)
             applyStyle()
